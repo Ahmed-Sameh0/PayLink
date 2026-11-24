@@ -1,0 +1,120 @@
+@startuml PayLink_UseCase
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Customer" as Customer
+actor "Agent" as Agent
+actor "Admin" as Admin
+actor "Support Employee" as Support
+
+actor "ElectroCo" as ElectroCo
+actor "AquaCo" as AquaCo
+actor "TopUpNet" as TopUpNet
+actor "SMS/Push Provider" as SmsPush
+actor "Scheduler" as Scheduler
+
+rectangle "PayLink" {
+
+  usecase "Log In" as UC_Login
+  usecase "Register" as UC_Register
+  usecase "View Wallet and History" as UC_ViewWallet
+  usecase "Top Up Wallet" as UC_TopUp
+  usecase "View Billers and Required Fields" as UC_ViewBillers
+  usecase "Run Bill Inquiry" as UC_Inquiry
+  usecase "Pay Bill" as UC_PayBill
+  usecase "Request Refund" as UC_ReqRefund
+
+  usecase "Pay Bill on Behalf of Customer" as UC_AgentPay
+  usecase "Top Up Customer Wallet with Cash" as UC_AgentTopUp
+
+  usecase "Manage Billers and Services" as UC_ManageBillers
+  usecase "Upgrade Customer to Verified" as UC_Upgrade
+  usecase "Edit Fees and Limits" as UC_EditFees
+  usecase "View Daily Totals" as UC_DailyTotals
+
+  usecase "Search Payment by Reference" as UC_Search
+  usecase "Block and Unblock Account" as UC_Block
+  usecase "Approve Refund" as UC_ApproveRefund
+  usecase "Review Reconciliation Report" as UC_ReviewRecon
+
+  usecase "Calculate Fee" as UC_CalcFee
+  usecase "Check Idempotency Key" as UC_Idem
+  usecase "Check Fraud Rules" as UC_Fraud
+  usecase "Hold Funds" as UC_Hold
+  usecase "Send Notification" as UC_Notify
+  usecase "Retry Failed Notification" as UC_RetryNotify
+  usecase "Credit Agent Commission" as UC_Commission
+  usecase "Refund Failed Payment" as UC_RefundFailed
+  usecase "Re-query Unknown Payment" as UC_Requery
+  usecase "Receive TopUpNet Callback" as UC_Callback
+  usecase "Run Nightly Reconciliation" as UC_Recon
+
+  note "Every balance change creates a ledger entry. Every money movement and admin action is written to the audit log." as N1
+}
+
+' ---------- Primary actor associations ----------
+Customer --> UC_Register
+Customer --> UC_Login
+Customer --> UC_ViewWallet
+Customer --> UC_TopUp
+Customer --> UC_ViewBillers
+Customer --> UC_Inquiry
+Customer --> UC_PayBill
+Customer --> UC_ReqRefund
+
+Agent --> UC_Login
+Agent --> UC_AgentPay
+Agent --> UC_AgentTopUp
+
+Admin --> UC_Login
+Admin --> UC_ManageBillers
+Admin --> UC_Upgrade
+Admin --> UC_EditFees
+Admin --> UC_DailyTotals
+
+Support --> UC_Login
+Support --> UC_Search
+Support --> UC_Block
+Support --> UC_ApproveRefund
+Support --> UC_ReviewRecon
+
+' ---------- Include relationships ----------
+UC_Inquiry ..> UC_CalcFee : <<include>>
+
+UC_PayBill ..> UC_Inquiry : <<include>>
+UC_PayBill ..> UC_Idem : <<include>>
+UC_PayBill ..> UC_Fraud : <<include>>
+UC_PayBill ..> UC_Hold : <<include>>
+UC_PayBill ..> UC_Notify : <<include>>
+
+UC_AgentPay ..> UC_PayBill : <<include>>
+UC_AgentPay ..> UC_Commission : <<include>>
+
+' ---------- Extend relationships ----------
+UC_RefundFailed ..> UC_PayBill : <<extend>>\n[biller refuses]
+UC_Requery ..> UC_PayBill : <<extend>>\n[biller times out]
+UC_Callback ..> UC_PayBill : <<extend>>\n[TopUpNet answers asynchronously]
+UC_RetryNotify ..> UC_Notify : <<extend>>\n[delivery fails, up to 3 retries]
+
+' ---------- Secondary actor associations ----------
+UC_Inquiry --> ElectroCo
+UC_PayBill --> ElectroCo
+UC_Recon --> ElectroCo
+
+UC_Inquiry --> AquaCo
+UC_PayBill --> AquaCo
+UC_Recon --> AquaCo
+
+UC_PayBill --> TopUpNet
+UC_Callback --> TopUpNet
+UC_Recon --> TopUpNet
+
+UC_Notify --> SmsPush
+UC_RetryNotify --> SmsPush
+
+Scheduler --> UC_Recon
+Scheduler --> UC_Requery
+Scheduler --> UC_RetryNotify
+
+@enduml
