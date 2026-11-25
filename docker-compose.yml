@@ -1,0 +1,75 @@
+# PayLink - local stack (Phase 1: app + SQL Server | Phase 2: + mock billers)
+#
+# Phase 1:  docker compose up --build
+# Phase 2:  docker compose --profile billers up --build
+#
+# Uses the existing Dockerfile in the repo root (owned by Person B) as-is.
+# The app needs spring-boot-starter-actuator for the /actuator/health check.
+
+services:
+  # ---------- SQL Server ----------
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # On Apple Silicon (M1/M2) uncomment the next line:
+    # platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---------- Creates the 'paylink' database once, then exits ----------
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
+    command: >
+      /bin/bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S db -U sa -P \"$$MSSQL_SA_PASSWORD\"
+      -Q \"IF DB_ID('paylink') IS NULL CREATE DATABASE paylink\""
+
+  # ---------- PayLink application ----------
+  app:
+    build: .
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://db:1433;databaseName=paylink;encrypt=true;trustServerCertificate=true
+      SPRING_DATASOURCE_USERNAME: sa
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
+      PAYLINK_BILLERS_ELECTROCO_URL: http://mock-billers:9001
+      PAYLINK_BILLERS_AQUACO_URL: http://mock-billers:9002
+      PAYLINK_BILLERS_TOPUPNET_URL: http://mock-billers:9003
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # ---------- Mock billers (Phase 2) ----------
+  # No depends_on from app on purpose: a biller outage must not stop the app.
+  mock-billers:
+    build: ./mock-billers
+    profiles: ["billers"]
+    ports:
+      - "9001:9001"
+      - "9002:9002"
+      - "9003:9003"
+
+volumes:
+  sqlserver_data:
