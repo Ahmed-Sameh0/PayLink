@@ -1,0 +1,4 @@
+# Problem Summary for PayLink
+Paylink is an Egyptian payment company, Similar to Fawry that is made for letting customers pay their bills online or through terminals.
+Because PayLink holds customers money, the most important property of the system is correctness a customer must never be charged twice and a balance must never go to negative and the system must be secure so customers don't get hacked and their money stolen.
+each payment passes through inquiry, fee calculation, fraud check, a hold on the funds, a call to the biller and a notification, and any of these steps can fail or time out. The system must handle failure safely, for example by keeping money held when the billers answer is unknown and refunding only when it is sure the biller did not receive the payment. We are building the system in Java and using the backend framework Spring Boot, and GitHub actions for the CI/CD pipeline.
