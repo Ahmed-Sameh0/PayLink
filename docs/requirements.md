@@ -262,7 +262,17 @@ Notes:
 
 ### 4.2 Correctness (Person B)
 
-**[TODO B]** NFR-C1 to NFR-C3 (zero double charges, zero negative balances, Unknown never auto-refunded).
+**Requirement:** The system must maintain financial correctness under duplicate submissions and concurrent payment requests.
+
+**Measurable target:** Zero double charges and zero negative balances in the concurrency and duplicate tests.
+
+| ID | Requirement | Target | Measured by | Priority |
+|---|---|---|---|---|
+| NFR-C1 | Duplicate requests | When the same logical payment request is submitted repeatedly with the same idempotency key, exactly one payment and one charge are created; subsequent requests return the original result | Automated duplicate-request test; must show zero duplicate charges | Must |
+| NFR-C2 | Concurrent payments | When concurrent payment requests compete for wallet funds that are sufficient for only one request, no more than one request succeeds; the other request(s) are rejected and the wallet never has a negative available balance | Automated concurrent-payment test; must show zero negative wallet balances | Must |
+| NFR-C3 | Wallet and ledger consistency | Payment processing preserves consistency between wallet available/held funds and the corresponding ledger records; balances are derived from ledger entries rather than being overwritten independently | Automated tests comparing wallet balances with the sum of ledger entries | Must |
+
+**Verification:** Run automated duplicate-request and concurrent-payment tests. The tests must demonstrate zero duplicate charges and zero negative wallet balances.
 
 ### 4.3 Resilience and Modifiability (Person C)
 
