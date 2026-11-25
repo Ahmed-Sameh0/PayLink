@@ -1,0 +1,193 @@
+@startuml
+title Pay Bill Sequence Diagram
+
+actor User
+participant App
+participant "Backend / System" as Backend
+database Database
+participant Biller
+participant "Notification Service" as Notification
+
+== Customer Identification ==
+
+User -> App: Enter customer information
+App -> Backend: Identify customer
+Backend -> Database: Retrieve customer and verification level
+Database --> Backend: Customer information
+Backend --> App: Identification result and payment limits
+App --> User: Display result
+
+== Bill Inquiry ==
+
+User -> App: Enter bill account / meter number
+App -> Backend: Request bill inquiry
+Backend -> Biller: Inquire bill amount
+Biller --> Backend: Bill amount
+Backend -> Backend: Calculate service fee and total
+Backend --> App: Bill amount, fee and total
+App --> User: Display payment details
+
+== Payment Request ==
+
+User -> App: Confirm payment
+App -> Backend: Submit payment + Idempotency Key
+
+Backend -> Database: Check Idempotency Key
+Database --> Backend: Existing payment or new request
+
+alt Duplicate request
+    Backend --> App: Return original payment result
+    App --> User: Display original result
+
+else New request
+
+    Backend -> Backend: Validate amount, daily limit,\nvelocity, fraud checks and account status
+    Backend -> Database: Check available wallet balance
+    Database --> Backend: Available balance
+
+    alt Validation failure or insufficient funds
+        Backend -> Database: Initiated -> Rejected
+        Backend --> App: Reject payment with reason
+        App --> User: Display rejection reason
+
+    else Payment can proceed
+
+        Backend -> Database: Initiated -> FundsHeld\nCreate payment and hold funds
+        Database --> Backend: Hold confirmed
+
+        Backend -> Database: FundsHeld -> SentToBiller
+        Database --> Backend: Payment ready to send
+
+        Backend -> Biller: Submit payment request
+
+        alt Synchronous biller
+
+            alt Payment confirmed
+                Biller --> Backend: Payment confirmed
+                Backend -> Database: SentToBiller -> Completed\nRecord charge, service fee and ledger entries
+                Database --> Backend: Payment completed
+
+                opt Agent involved
+                    Backend -> Database: Credit agent 40% of service fee
+                    Database --> Backend: Commission recorded
+                end
+
+                Backend -> Notification: Send success notification
+
+            else Payment refused
+                Biller --> Backend: Payment refused
+                Backend -> Database: SentToBiller -> Failed
+                Database --> Backend: Failed recorded
+                Backend -> Database: Failed -> Refunded\nRelease held funds
+                Database --> Backend: Funds released
+                Backend -> Notification: Send failure notification
+
+            else Timeout after 10 seconds
+                note over Backend, Biller
+                  No response within 10 seconds.
+                end note
+
+                Backend -> Database: SentToBiller -> Unknown
+                Database --> Backend: Unknown recorded
+                Backend -> Notification: Send processing notification
+
+                note over Backend, Biller
+                  Keep funds held.
+                  Re-query after 1, 5 and 15 minutes,
+                  up to 3 attempts.
+                  If unresolved, wait for reconciliation.
+                  Never refund while Unknown.
+                end note
+            end
+
+        else Asynchronous biller (TopUpNet)
+
+            Biller --> Backend: Accepted (pending final result)
+
+            note over Backend
+              Accepted is not Completed.
+              Wait for the final callback.
+            end note
+
+            alt Callback received before timeout
+
+                Biller -> Backend: Callback with final result
+
+                alt Callback confirms success
+                    Backend -> Database: SentToBiller -> Completed\nRecord charge, service fee and ledger entries
+                    Database --> Backend: Payment completed
+
+                    opt Agent involved
+                        Backend -> Database: Credit agent commission
+                        Database --> Backend: Commission recorded
+                    end
+
+                    Backend -> Notification: Send success notification
+
+                else Callback reports failure
+                    Backend -> Database: SentToBiller -> Failed
+                    Backend -> Database: Failed -> Refunded\nRelease held funds
+                    Database --> Backend: Funds released
+                    Backend -> Notification: Send failure notification
+                end
+
+            else No final result within 10 seconds
+
+                Backend -> Database: SentToBiller -> Unknown
+                Database --> Backend: Unknown recorded
+                Backend -> Notification: Send processing notification
+
+                note over Backend, Biller
+                  Keep funds held.
+                  Re-query after 1, 5 and 15 minutes,
+                  up to 3 attempts.
+                  If unresolved, wait for reconciliation.
+                  Never refund while Unknown.
+                end note
+
+                ... Later ...
+
+                Biller -> Backend: Callback with final result
+
+                alt Callback confirms success
+                    Backend -> Database: Unknown -> Completed\nRecord charge, service fee and ledger entries
+                    Database --> Backend: Payment completed
+
+                    opt Agent involved
+                        Backend -> Database: Credit agent commission
+                        Database --> Backend: Commission recorded
+                    end
+
+                    Backend -> Notification: Send success notification
+
+                else Callback reports failure
+                    Backend -> Database: Unknown -> Failed
+                    Backend -> Database: Failed -> Refunded\nRelease held funds
+                    Database --> Backend: Funds released
+                    Backend -> Notification: Send failure notification
+                end
+            end
+
+            opt Duplicate callback received
+                Biller -> Backend: Duplicate callback
+                Backend -> Database: Check payment status
+                Database --> Backend: Already processed
+                Backend -> Backend: Ignore and log duplicate
+            end
+
+        end
+    end
+end
+
+== Notification Delivery ==
+
+note over Notification
+  Deliver payment status to User.
+  Retry failed notifications up to 3 times.
+  Mark undelivered after final failure.
+  Notification failure does not affect payment outcome.
+end note
+
+Notification -> User: Deliver payment notification
+
+@enduml
