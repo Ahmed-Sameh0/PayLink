@@ -1,15 +1,130 @@
 # PayLink – AI Prompt Log
 
-All team prompts used during Phase 1 are documented in the table below, including initial flawed AI outputs and how prompts were refined to satisfy PayLink's financial and architectural constraints.
+All team prompts used during Phase 1 are documented in the entries below, including initial flawed AI outputs and how prompts were refined to satisfy PayLink's financial and architectural constraints.
 
-| Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict (accepted, fixed, rejected) and why |
-|---|---|---|---|---|---|---|---|
-| 2026-11-24 | Ahmed Sameh (Person A) | Design (Use Case Diagram) | Claude Sonnet 5.5 | Act as a senior software analyst using UML. Generate a PlantUML use-case diagram for PayLink with 4 primary actors (Customer, Agent, Admin, Support Employee), 5 secondary actors (ElectroCo, AquaCo, TopUpNet, SMS/Push Provider, Scheduler), and 29 exact use cases with `<<include>>` and `<<extend>>` relationships inside a single system boundary. *(Full XML prompt in Appendix below)* | Generated clean PlantUML use-case diagram code covering all 29 use cases, actors, include/extend relationships, and the ledger/audit note. | **Accepted:** The AI produced an accurate use-case diagram matching the problem domain and followed all structural constraints. |
-| 2026-11-24 | Ahmed Sameh (Person A) | Requirements (User Stories) | Claude Sonnet 5.5 | Act as a senior business analyst writing requirements for a payment backend. Write user stories US-1 to US-7 for FR-1 to FR-7 with 3 testable Given/When/Then acceptance criteria per story (including failure cases) using exact domain terms (`wallet`, `available balance`, `held balance`, `ledger entry`, `verification level`). *(Full XML prompt in Appendix below)* | Generated 7 structured user stories (`US-1` to `US-7`) with priorities and 3 testable Given/When/Then criteria each. | **Accepted:** User stories are accurate, testable, and align with the assignment requirements and business rules. |
-| 2026-11-25 | Abdelkareem Ahmed (Person D) | Requirements (User Stories & NFRs) | Gemini | Act as a Senior Business Analyst for PayLink. Write Given/When/Then acceptance criteria for FR-22 to FR-28 (notifications, 3-retry rule, dynamic fee/limit config, immutable audit logs, daily reconciliation, completed payment refund request, and admin daily totals) plus measurable NFRs for Auditability and Testability (70% domain coverage). | Generated structured user stories (`US-22` to `US-28`), measurable NFR tables (`NFR-A1/A2`, `NFR-T1/T2`), and ambiguity decisions. | **Accepted (with minor formatting alignment):** Aligned story numbering and table columns with the team's unified `requirements.md` template. |
-| 2026-11-25 | Abdelkareem Ahmed (Person D) | Design (Sequence Diagram) | Gemini | Generate a PlantUML sequence diagram for PayLink showing how a failed bill payment is refunded back to the customer's wallet and how the customer is notified. | First draft allowed transitioning directly from `Unknown` to `Refunded` and updated a `wallet.balance` column directly before sending an SMS. | **Fixed:** Rejected the first output because it violated two core brief rules: (1) `Unknown` payments must never be auto-refunded without confirming non-receipt, and (2) balances must never be overwritten directly. Refined the prompt to enforce `SentToBiller/Unknown -> Failed -> Refunded`, append double `HOLD_RELEASE` ledger entries, write an audit record, and run 3 SMS retries asynchronously. |
-| 2026-11-25 | Abdelkareem Ahmed (Person D) | Design (Database ERD) | Gemini | Design a relational database ERD in PlantUML for PayLink with at least 10 tables covering users, wallets, ledger entries, billers, fee rules, payments, state history, notifications, audit logs, and nightly reconciliation. | Generated a 10-table ERD, but used `FLOAT` for monetary amounts and stored `available_balance` and `held_balance` as mutable columns in `wallets`. | **Fixed:** Rejected `FLOAT` (brief mandates exact decimal types) and mutable balance columns (brief requires deriving balances from ledger entries). Re-prompted with strict constraints to use `DECIMAL(12,2)`, compute balances from `ledger_entries` buckets (`AVAILABLE`/`HELD`), and include `system_configs`, `refund_requests`, and `reconciliation_discrepancies` (13 tables total). |
-| 2026-11-25 | Abdelkareem Ahmed (Person D) | DevOps (CI/CD) | Gemini | Write a GitHub Actions workflow `.github/workflows/ci.yml` for a Java 21 Maven Spring Boot backend that runs on every push and pull request to build, lint with Checkstyle, run unit tests, and verify the Docker build. | Produced a GitHub Actions workflow using `actions/setup-java@v4` (Temurin 21), Maven caching, `compile`, `checkstyle:check`, `test`, and `docker build`. | **Accepted:** Satisfies Phase 1 CI requirements (`build`, `lint`, and at least one test on every push) and matches the repository's `Dockerfile`. |
+### Entry 1
+
+**Date:** 2026-11-24
+
+**Author:** Ahmed Sameh (Person A)
+
+**Stage:** Design (Use Case Diagram)
+
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:** Act as a senior software analyst using UML. Generate a PlantUML use-case diagram for PayLink with 4 primary actors (Customer, Agent, Admin, Support Employee), 5 secondary actors (ElectroCo, AquaCo, TopUpNet, SMS/Push Provider, Scheduler), and 29 exact use cases with `<<include>>` and `<<extend>>` relationships inside a single system boundary. *(Full XML prompt in Appendix below)*
+
+**Summary of answer:** Generated clean PlantUML use-case diagram code covering all 29 use cases, actors, include/extend relationships, and the ledger/audit note.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** The AI produced an accurate use-case diagram matching the problem domain and followed all structural constraints.
+
+---
+
+### Entry 2
+
+**Date:** 2026-11-24
+
+**Author:** Ahmed Sameh (Person A)
+
+**Stage:** Requirements (User Stories)
+
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:** Act as a senior business analyst writing requirements for a payment backend. Write user stories US-1 to US-7 for FR-1 to FR-7 with 3 testable Given/When/Then acceptance criteria per story (including failure cases) using exact domain terms (`wallet`, `available balance`, `held balance`, `ledger entry`, `verification level`). *(Full XML prompt in Appendix below)*
+
+**Summary of answer:** Generated 7 structured user stories (`US-1` to `US-7`) with priorities and 3 testable Given/When/Then criteria each.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** User stories are accurate, testable, and align with the assignment requirements and business rules.
+
+---
+
+### Entry 3
+
+**Date:** 2026-11-25
+
+**Author:** Ahmed Sameh (Person A)
+
+**Stage:** Requirements (NFR Performance)
+
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:** Act as a senior quality engineer writing non-functional requirements. Write exactly 4 Performance NFRs for PayLink (NFR-P1 to NFR-P4): sustained throughput, payment latency (biller time excluded), ElectroCo bill inquiry latency, and slow-biller isolation, each with a number, measurement method and priority, marking latency targets as team assumptions. *(Full XML prompt in Appendix below)*
+
+**Summary of answer:** Generated a table of 4 measurable Performance NFRs (P1 throughput 100 payments/s for 60 s with under 1% errors, P2 payment p95 latency, P3 ElectroCo inquiry p95 latency, P4 slow-AquaCo isolation) with measurement methods, priorities and test-setup notes.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Checked that each NFR has a number, a measurement method and a priority, that the 100 payments/s target matches the brief, that the 500 ms and 1 s latency targets are marked as team assumptions (decision D-8), and that the notes mention using many test accounts so the velocity rule (5 payments / 60 s) does not block the load test.
+
+---
+
+### Entry 4
+
+**Date:** 2026-11-25
+
+**Author:** Abdelkareem Ahmed (Person D)
+
+**Stage:** Requirements (User Stories & NFRs)
+
+**Tool and model:** Gemini
+
+**Prompt:** Act as a Senior Business Analyst for PayLink. Write Given/When/Then acceptance criteria for FR-22 to FR-28 (notifications, 3-retry rule, dynamic fee/limit config, immutable audit logs, daily reconciliation, completed payment refund request, and admin daily totals) plus measurable NFRs for Auditability and Testability (70% domain coverage).
+
+**Summary of answer:** Generated structured user stories (`US-22` to `US-28`), measurable NFR tables (`NFR-A1/A2`, `NFR-T1/T2`), and ambiguity decisions.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted (with minor formatting alignment):** Aligned story numbering and table columns with the team's unified `requirements.md` template.
+
+---
+
+### Entry 5
+
+**Date:** 2026-11-25
+
+**Author:** Abdelkareem Ahmed (Person D)
+
+**Stage:** Design (Sequence Diagram)
+
+**Tool and model:** Gemini
+
+**Prompt:** Generate a PlantUML sequence diagram for PayLink showing how a failed bill payment is refunded back to the customer's wallet and how the customer is notified.
+
+**Summary of answer:** First draft allowed transitioning directly from `Unknown` to `Refunded` and updated a `wallet.balance` column directly before sending an SMS.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Rejected the first output because it violated two core brief rules: (1) `Unknown` payments must never be auto-refunded without confirming non-receipt, and (2) balances must never be overwritten directly. Refined the prompt to enforce `SentToBiller/Unknown -> Failed -> Refunded`, append double `HOLD_RELEASE` ledger entries, write an audit record, and run 3 SMS retries asynchronously.
+
+---
+
+### Entry 6
+
+**Date:** 2026-11-25
+
+**Author:** Abdelkareem Ahmed (Person D)
+
+**Stage:** Design (Database ERD)
+
+**Tool and model:** Gemini
+
+**Prompt:** Design a relational database ERD in PlantUML for PayLink with at least 10 tables covering users, wallets, ledger entries, billers, fee rules, payments, state history, notifications, audit logs, and nightly reconciliation.
+
+**Summary of answer:** Generated a 10-table ERD, but used `FLOAT` for monetary amounts and stored `available_balance` and `held_balance` as mutable columns in `wallets`.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Rejected `FLOAT` (brief mandates exact decimal types) and mutable balance columns (brief requires deriving balances from ledger entries). Re-prompted with strict constraints to use `DECIMAL(12,2)`, compute balances from `ledger_entries` buckets (`AVAILABLE`/`HELD`), and include `system_configs`, `refund_requests`, and `reconciliation_discrepancies` (13 tables total).
+
+---
+
+### Entry 7
+
+**Date:** 2026-11-25
+
+**Author:** Abdelkareem Ahmed (Person D)
+
+**Stage:** DevOps (CI/CD)
+
+**Tool and model:** Gemini
+
+**Prompt:** Write a GitHub Actions workflow `.github/workflows/ci.yml` for a Java 21 Maven Spring Boot backend that runs on every push and pull request to build, lint with Checkstyle, run unit tests, and verify the Docker build.
+
+**Summary of answer:** Produced a GitHub Actions workflow using `actions/setup-java@v4` (Temurin 21), Maven caching, `compile`, `checkstyle:check`, `test`, and `docker build`.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Satisfies Phase 1 CI requirements (`build`, `lint`, and at least one test on every push) and matches the repository's `Dockerfile`.
 
 ---
 
@@ -183,5 +298,40 @@ FR-7 A customer can see the list of billers and the input fields each
 <output_format>
 Markdown. For each story: a heading with ID, FR and priority, the story
 sentence, then the three criteria as a list.
+</output_format>
+```
+
+### Entry 3 – Performance NFRs (Ahmed Sameh)
+```xml
+<role>
+You are a senior quality engineer writing non-functional requirements.
+</role>
+
+<context>
+PayLink is a Java Spring Boot bill-payment and wallet backend with mock billers
+(ElectroCo is fast, AquaCo takes 2 to 4 seconds). The brief requires 100
+payments per second sustained for 1 minute. The velocity rule allows 5 payments
+per 60 seconds per account.
+</context>
+
+<task>
+Write the Performance NFRs only: sustained throughput, payment latency, bill
+inquiry latency for ElectroCo, and slow-biller isolation (a slow AquaCo must not
+slow ElectroCo).
+</task>
+
+<constraints>
+- Exactly 4 requirements, numbered NFR-P1 to NFR-P4.
+- Each has a number, a measurement method and a priority (Must, Should or Could).
+- Throughput and isolation targets come from the brief; latency targets are
+  team assumptions and must be marked as such.
+- Exclude biller time from payment latency.
+- Add 2 or 3 short notes on test setup (for example, use many test accounts so
+  the velocity rule does not block the load test).
+</constraints>
+
+<output_format>
+Markdown table with columns: ID, Requirement, Target, Measured by, Priority.
+Then a short "Notes" list. No other text.
 </output_format>
 ```
