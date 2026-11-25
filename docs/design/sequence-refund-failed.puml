@@ -1,0 +1,79 @@
+@startuml
+title PayLink - Sequence Diagram: Refund a Failed Payment
+autonumber
+
+actor "Biller / Retry Worker" as Biller
+participant "BillerAdapter" as Adapter
+participant "PaymentService" as PaymentSvc
+participant "PaymentRepository" as PaymentRepo
+participant "WalletLedgerService" as LedgerSvc
+participant "AuditService" as AuditSvc
+participant "NotificationService" as NotifSvc
+
+note over PaymentSvc, PaymentRepo
+  Precondition: Payment is in SentToBiller (or Unknown after confirmed non-receipt).
+  Total amount (bill_amount + service_fee) is currently in HELD balance.
+  Rule: Unknown payments are NEVER auto-refunded until non-receipt is confirmed.
+end note
+
+Biller -> Adapter : Reject payment (errorCode, reason)
+activate Adapter
+Adapter --> PaymentSvc : BillerResult.FAILED(paymentRef, failureReason)
+deactivate Adapter
+
+activate PaymentSvc
+PaymentSvc -> PaymentRepo : findByReferenceForUpdate(paymentRef)
+activate PaymentRepo
+PaymentRepo --> PaymentSvc : Payment(status = SENT_TO_BILLER | UNKNOWN, totalAmount)
+deactivate PaymentRepo
+
+PaymentSvc -> PaymentSvc : validateTransition(currentState -> FAILED)
+
+PaymentSvc -> PaymentRepo : updateStatus(paymentId, FAILED, failureReason)
+activate PaymentRepo
+PaymentRepo -> PaymentRepo : insert payment_state_history(from, FAILED)
+PaymentRepo --> PaymentSvc : updated
+deactivate PaymentRepo
+
+PaymentSvc -> LedgerSvc : releaseHold(walletId, paymentRef, totalAmount)
+activate LedgerSvc
+note right of LedgerSvc
+  Balances are never overwritten directly.
+  Two immutable DECIMAL(12,2) ledger entries are appended.
+end note
+LedgerSvc -> LedgerSvc : appendEntry(HOLD_RELEASE, HELD, -totalAmount)
+LedgerSvc -> LedgerSvc : appendEntry(HOLD_RELEASE, AVAILABLE, +totalAmount)
+LedgerSvc --> PaymentSvc : holdReleased
+deactivate LedgerSvc
+
+PaymentSvc -> AuditSvc : recordAudit(actor=SYSTEM, action=HOLD_RELEASE_REFUND, paymentId, reason)
+activate AuditSvc
+AuditSvc --> PaymentSvc : auditId
+deactivate AuditSvc
+
+PaymentSvc -> PaymentSvc : validateTransition(FAILED -> REFUNDED)
+
+PaymentSvc -> PaymentRepo : updateStatus(paymentId, REFUNDED, "Hold released to wallet")
+activate PaymentRepo
+PaymentRepo -> PaymentRepo : insert payment_state_history(FAILED -> REFUNDED)
+PaymentRepo --> PaymentSvc : finalized
+deactivate PaymentRepo
+
+PaymentSvc ->> NotifSvc : publishPaymentFailedEvent(customerId, paymentRef, failureReason, totalAmount)
+deactivate PaymentSvc
+
+activate NotifSvc
+NotifSvc -> NotifSvc : sendPushNotification(customerId, paymentRef, failureReason)
+NotifSvc -> NotifSvc : sendSmsWithRetry(customerId, paymentRef, failureReason, maxRetries=3)
+alt SMS fails after 3 retries
+    NotifSvc -> NotifSvc : markNotificationStatus(UNDELIVERED)
+    note right of NotifSvc
+      Notification failure never rolls back
+      the REFUNDED payment state.
+    end note
+else SMS succeeds
+    NotifSvc -> NotifSvc : markNotificationStatus(SENT)
+end
+deactivate NotifSvc
+
+@enduml
