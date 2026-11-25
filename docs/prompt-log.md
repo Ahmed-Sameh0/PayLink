@@ -1,14 +1,22 @@
-Author: Ahmed Sameh
+# PayLink – AI Prompt Log
 
-Tool and Model: Claude sonnet 5.5 
+All team prompts used during Phase 1 are documented in the table below, including initial flawed AI outputs and how prompts were refined to satisfy PayLink's financial and architectural constraints.
 
-purpose: Making the use case diagram
+| Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict (accepted, fixed, rejected) and why |
+|---|---|---|---|---|---|---|---|
+| 2026-11-24 | Ahmed Sameh (Person A) | Design (Use Case Diagram) | Claude Sonnet 5.5 | Act as a senior software analyst using UML. Generate a PlantUML use-case diagram for PayLink with 4 primary actors (Customer, Agent, Admin, Support Employee), 5 secondary actors (ElectroCo, AquaCo, TopUpNet, SMS/Push Provider, Scheduler), and 29 exact use cases with `<<include>>` and `<<extend>>` relationships inside a single system boundary. *(Full XML prompt in Appendix below)* | Generated clean PlantUML use-case diagram code covering all 29 use cases, actors, include/extend relationships, and the ledger/audit note. | **Accepted:** The AI produced an accurate use-case diagram matching the problem domain and followed all structural constraints. |
+| 2026-11-24 | Ahmed Sameh (Person A) | Requirements (User Stories) | Claude Sonnet 5.5 | Act as a senior business analyst writing requirements for a payment backend. Write user stories US-1 to US-7 for FR-1 to FR-7 with 3 testable Given/When/Then acceptance criteria per story (including failure cases) using exact domain terms (`wallet`, `available balance`, `held balance`, `ledger entry`, `verification level`). *(Full XML prompt in Appendix below)* | Generated 7 structured user stories (`US-1` to `US-7`) with priorities and 3 testable Given/When/Then criteria each. | **Accepted:** User stories are accurate, testable, and align with the assignment requirements and business rules. |
+| 2026-11-25 | Abdelkareem Ahmed (Person D) | Requirements (User Stories & NFRs) | Gemini | Act as a Senior Business Analyst for PayLink. Write Given/When/Then acceptance criteria for FR-22 to FR-28 (notifications, 3-retry rule, dynamic fee/limit config, immutable audit logs, daily reconciliation, completed payment refund request, and admin daily totals) plus measurable NFRs for Auditability and Testability (70% domain coverage). | Generated structured user stories (`US-22` to `US-28`), measurable NFR tables (`NFR-A1/A2`, `NFR-T1/T2`), and ambiguity decisions. | **Accepted (with minor formatting alignment):** Aligned story numbering and table columns with the team's unified `requirements.md` template. |
+| 2026-11-25 | Abdelkareem Ahmed (Person D) | Design (Sequence Diagram) | Gemini | Generate a PlantUML sequence diagram for PayLink showing how a failed bill payment is refunded back to the customer's wallet and how the customer is notified. | First draft allowed transitioning directly from `Unknown` to `Refunded` and updated a `wallet.balance` column directly before sending an SMS. | **Fixed:** Rejected the first output because it violated two core brief rules: (1) `Unknown` payments must never be auto-refunded without confirming non-receipt, and (2) balances must never be overwritten directly. Refined the prompt to enforce `SentToBiller/Unknown -> Failed -> Refunded`, append double `HOLD_RELEASE` ledger entries, write an audit record, and run 3 SMS retries asynchronously. |
+| 2026-11-25 | Abdelkareem Ahmed (Person D) | Design (Database ERD) | Gemini | Design a relational database ERD in PlantUML for PayLink with at least 10 tables covering users, wallets, ledger entries, billers, fee rules, payments, state history, notifications, audit logs, and nightly reconciliation. | Generated a 10-table ERD, but used `FLOAT` for monetary amounts and stored `available_balance` and `held_balance` as mutable columns in `wallets`. | **Fixed:** Rejected `FLOAT` (brief mandates exact decimal types) and mutable balance columns (brief requires deriving balances from ledger entries). Re-prompted with strict constraints to use `DECIMAL(12,2)`, compute balances from `ledger_entries` buckets (`AVAILABLE`/`HELD`), and include `system_configs`, `refund_requests`, and `reconciliation_discrepancies` (13 tables total). |
+| 2026-11-25 | Abdelkareem Ahmed (Person D) | DevOps (CI/CD) | Gemini | Write a GitHub Actions workflow `.github/workflows/ci.yml` for a Java 21 Maven Spring Boot backend that runs on every push and pull request to build, lint with Checkstyle, run unit tests, and verify the Docker build. | Produced a GitHub Actions workflow using `actions/setup-java@v4` (Temurin 21), Maven caching, `compile`, `checkstyle:check`, `test`, and `docker build`. | **Accepted:** Satisfies Phase 1 CI requirements (`build`, `lint`, and at least one test on every push) and matches the repository's `Dockerfile`. |
 
-verdict: Accepted, the AI gave a correct use case diagram for the problem and followed the instructions in the prompt
+---
 
+## Full Prompt Archive (Verbatim Multi-Line Prompts)
 
-#### prompt:
-``` 
+### Entry 1 – Use Case Diagram (Ahmed Sameh)
+```xml
 <role>
 You are a senior software analyst using UML.
 </role>
@@ -120,19 +128,8 @@ PlantUML code only, no explanation.
 </output_format>
 ```
 
-----
-
-
-Author: Ahmed Sameh
-
-Tool and Model: Claude sonnet 5.5 
-
-purpose: Writing the User stories
-
-verdict: Accepted, User stories are correct and match the problem given in the assignment
-
-#### prompt:
-``` 
+### Entry 2 – User Stories FR-1 to FR-7 (Ahmed Sameh)
+```xml
 <role>
 You are a senior business analyst writing requirements for a payment backend.
 </role>
@@ -188,5 +185,3 @@ Markdown. For each story: a heading with ID, FR and priority, the story
 sentence, then the three criteria as a list.
 </output_format>
 ```
-
----
