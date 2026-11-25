@@ -13,21 +13,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Build project
+        run: mvn -B clean compile test-compile
 
-      - name: Build
-        run: |
-          echo "Verifying Phase 1 repository structure..."
-          test -f Dockerfile
-          test -f docs/requirements.md
-          test -f docs/prompt-log.md
-          echo "Build verification passed."
+      - name: Lint code (Checkstyle)
+        run: mvn -B checkstyle:check
 
-      - name: Lint
-        run: |
-          echo "Linting documentation and design files..."
-          python3 -c "import pathlib; files = list(pathlib.Path('docs').rglob('*.md')) + list(pathlib.Path('docs').rglob('*.puml')); assert len(files) > 0; print(f'Linted {len(files)} files successfully.')"
+      - name: Run unit tests
+        run: mvn -B test
 
-      - name: Test
-        run: |
-          echo "Running Phase 1 sanity test..."
-          python3 -c "from decimal import Decimal; assert Decimal('350.00') + Decimal('2.50') == Decimal('352.50'); print('All Phase 1 sanity tests passed!')"
+      - name: Verify Docker image build
+        run: docker build -t paylink-backend:ci .
