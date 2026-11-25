@@ -1,0 +1,76 @@
+@startuml PayLink_Architecture
+skinparam componentStyle rectangle
+skinparam shadowing false
+title PayLink - Layered Modular Monolith (Phase 1)
+
+actor Customer
+actor Agent
+actor "Admin / Support" as Admin
+
+package "PayLink Application (Spring Boot, Java 21)" {
+
+  package "Presentation Layer" {
+    [REST Controllers\n(OpenAPI)] as API
+  }
+
+  package "Business Modules" {
+    component "Accounts & Wallet" as ACC
+    component "Biller Catalog" as CAT
+    component "Payment Processing" as PAY
+    component "Fees & Commissions" as FEE
+    component "Fraud Checks" as FRD
+    component "Biller Integration" as INT
+    component "Notifications" as NOT
+    component "Reconciliation" as REC
+  }
+
+  queue "Spring Events\n(broker in Phase 2)" as BUS
+  [Audit Log + Config] as SHARED
+}
+
+database "SQL Server" as DB
+
+package "Mock Billers" {
+  [ElectroCo (REST/JSON)] as EC
+  [AquaCo (SOAP/XML)] as AQ
+  [TopUpNet (async REST)] as TU
+  [NetCo (CSV batch, optional)] as NC
+}
+
+cloud "SMS / Email / Push" as EXT
+
+Customer --> API
+Agent --> API
+Admin --> API
+TU ..> API : callback
+
+API --> PAY
+API --> ACC
+API --> CAT
+
+PAY --> CAT : biller rules
+PAY --> FEE : fee
+PAY --> FRD : checks
+PAY --> ACC : hold / charge / release
+PAY --> INT : inquire / pay
+PAY --> BUS : publish events
+
+BUS --> NOT
+BUS --> REC
+BUS --> SHARED
+
+INT --> EC
+INT --> AQ
+INT --> TU
+INT --> NC
+NOT --> EXT
+REC --> INT : settlement files
+
+ACC --> DB
+CAT --> DB
+PAY --> DB
+FRD --> DB
+NOT --> DB
+REC --> DB
+SHARED --> DB
+@enduml
