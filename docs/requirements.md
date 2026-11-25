@@ -81,17 +81,36 @@ Priorities (Must / Should / Could) follow the project brief, section 3.2.
 
 ### 3.4 Notifications, Audit and Reconciliation (Person D: FR-22 to FR-28)
 
-**[TODO D]** Paste US-22 to US-28 here.
+**US-22 (FR-22, Must)** – As a customer, I want to receive an SMS and a push notification on payment completion and failure, so that I am immediately informed of the outcome and any failure reason.
+- **Given** a payment transitions to `Completed`, **when** the confirmation is recorded, **then** the system sends an SMS and a push notification with the payment reference, biller, amount, and updated available balance.
+- **Given** a payment transitions to `Failed`, **when** the failure is recorded and the hold is released, **then** the system sends an SMS and a push notification stating the clear failure reason and confirming the funds are available again.
+- **Given** a payment completes while the SMS provider is down, **when** sending the SMS fails, **then** the payment remains `Completed` and the SMS is queued for retry without rolling back the payment.
 
-| FR | Priority | Topic |
-|---|---|---|
-| FR-22 | Must | SMS and push on completion and failure |
-| FR-23 | Should | Failed notifications retried 3 times, then undelivered |
-| FR-24 | Should | Admin edits fee and limit values without redeploy |
-| FR-25 | Must | Audit log for every money movement and admin action |
-| FR-26 | Should | Daily reconciliation report from settlement file |
-| FR-27 | Could | Customer requests refund, support approves |
-| FR-28 | Could | Admin views daily totals |
+**US-23 (FR-23, Should)** – As a system operator, I want failed SMS and email notifications to be retried 3 times before being marked undelivered, so that temporary provider outages do not cause lost alerts.
+- **Given** an SMS or email notification fails to send, **when** the retry mechanism runs, **then** the system retries sending it up to 3 times.
+- **Given** all 3 retry attempts fail, **when** the final attempt fails, **then** the notification status is marked as `UNDELIVERED` and the failure reason is logged.
+- **Given** a retry attempt succeeds before reaching 3 failures, **when** the provider confirms delivery, **then** the status is marked `SENT` and retries stop.
+
+**US-24 (FR-24, Should)** – As an admin, I want to edit fee and limit values without redeploying the application, so that business rules can be updated quickly in production.
+- **Given** an authenticated admin updates service fees, single/daily limits, or promotional zero-fee period dates, **when** the changes are saved, **then** the new configuration takes effect immediately on subsequent inquiries and payments without restarting or redeploying.
+- **Given** an invalid configuration value is submitted (e.g. negative fee or minimum limit exceeding maximum limit), **when** the admin saves, **then** the update is rejected with a validation error and previous values remain active.
+
+**US-25 (FR-25, Must)** – As an auditor/admin, I want every money movement and admin action written to an audit log, so that all financial and system changes are fully traceable.
+- **Given** any money movement occurs (top-up, hold, hold release, capture, fee credit, agent commission, or refund), **when** the ledger entry is created, **then** an immutable audit record is saved capturing who triggered it, when it occurred (UTC), the amount, affected entity, and why.
+- **Given** an admin or support employee performs an action (editing fees/limits, managing billers, blocking/unblocking an account, or approving a refund), **when** the action completes, **then** an audit record is saved with the employee's ID, timestamp, and reason.
+
+**US-26 (FR-26, Should)** – As a support employee, I want the system to produce a daily reconciliation report from each biller's settlement file, so that discrepancies between PayLink and billers are caught and reviewed.
+- **Given** a biller's nightly settlement file is processed, **when** reconciliation compares it against PayLink's payment records by reference, **then** a daily reconciliation report is generated listing matched records and any discrepancies.
+- **Given** a settlement file lists a payment as paid while PayLink has it as `Failed` (or amounts differ), **when** reconciliation runs, **then** the mismatch is flagged in the discrepancy report for support review without automatically debiting the wallet.
+
+**US-27 (FR-27, Could)** – As a customer, I want to request a refund of a completed payment and have support approve it, so that disputed or erroneous completed payments can be resolved.
+- **Given** a payment is in the `Completed` state, **when** the customer submits a refund request with a reason, **then** a refund request is created in `PENDING_APPROVAL` state without changing wallet balances yet.
+- **Given** a pending refund request, **when** a support employee approves it, **then** a compensating credit ledger entry returns the amount to the customer's available balance, an audit log entry is recorded, and the customer is notified.
+- **Given** a payment is not in `Completed` state (e.g. `Unknown`, `Failed`, or already `Refunded`), **when** a refund is requested, **then** the request is rejected.
+
+**US-28 (FR-28, Could)** – As an admin, I want to view daily totals for payments, fees earned, commissions paid, and failures per biller, so that I can monitor daily financial performance.
+- **Given** an authenticated admin queries daily totals for a specific date, **when** the report is generated, **then** the system returns total completed payment volume, total service fees earned, total agent commissions paid, and failure counts grouped by biller.
+- **Given** a date with no transactions, **when** the admin queries daily totals, **then** the system returns zeroed totals (`0.00 EGP` and `0` counts) without error.
 
 ## 4. Non-Functional Requirements
 
@@ -121,7 +140,16 @@ Notes:
 
 ### 4.4 Auditability and Testability (Person D)
 
-**[TODO D]** NFR-A1 (100% of money movements have an audit record with who, when, why), NFR-T1 (at least 70% line coverage on domain logic, measured in CI).
+| ID | Requirement | Target | Measured by | Priority |
+|---|---|---|---|---|
+| NFR-A1 | Financial auditability | 100% of money movements (every ledger entry) have an immutable audit record with who, when (UTC), and why | Integration tests verifying 1:1 parity between `ledger_entries` and `audit_logs` (0 unlogged movements) | Must |
+| NFR-A2 | Administrative auditability | 100% of admin and support actions (config edits, biller changes, account blocks, refund approvals) logged with actor and reason | Integration tests asserting audit record creation on every privileged endpoint | Must |
+| NFR-T1 | Domain logic test coverage | At least 70% line coverage on core domain logic (`Payment Processing`, `Wallet & Ledger`, `Fees`, `Fraud Checks`) | Automated JaCoCo coverage report in GitHub Actions CI failing the build below 70% | Must |
+| NFR-T2 | Hard-case automated verification | 100% pass rate across automated tests covering all 8 hard cases in brief section 2.7 | Automated test suite executed on every push and pull request in CI | Must |
+
+Notes:
+- Audit log records are append-only; application database roles have `INSERT` and `SELECT` privileges on `audit_logs`, with `UPDATE` and `DELETE` revoked.
+- Coverage measurement excludes generated boilerplate, DTOs, and configuration classes so the 70% threshold reflects genuine domain logic testing.
 
 ## 5. Priority Summary
 
@@ -132,3 +160,11 @@ Counts follow the brief (28 requirements).
 | Must | 19 | 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 25 |
 | Should | 7 | 2, 17, 19, 21, 23, 24, 26 |
 | Could | 2 | 27, 28 |
+
+## 6. Ambiguities and Decisions
+
+| ID | Ambiguity / Question | Decision |
+|---|---|---|
+| D-1 | Section 2.5 defines `Failed -> Refunded` as releasing held funds, while FR-27 allows a customer to request a refund of a `Completed` payment approved by support. | Keep `Failed -> Refunded` strictly for releasing holds on failed payments; model FR-27 as a separate `refund_requests` workflow that creates a compensating credit ledger entry upon support approval. |
+| D-2 | Hard Case #7 states the nightly settlement file may list a payment PayLink marked `Failed`, without specifying whether balances change automatically. | Flag the discrepancy in the daily reconciliation report for manual support review rather than automatically debiting a wallet whose hold was already released. |
+| D-3 | FR-22 requires both SMS and push notifications, while Section 2.6 specifies 3 retries for failed SMS or email. | Apply the 3-retry policy to SMS and email delivery; log push notification failures asynchronously without blocking payment completion. |

@@ -1,0 +1,205 @@
+@startuml
+title PayLink - Entity Relationship Diagram (ERD)
+hide circle
+skinparam linetype ortho
+
+entity "users" as users {
+  * user_id : UUID <<PK>>
+  --
+  * full_name : VARCHAR(120)
+  * phone_number : VARCHAR(20) <<UK>>
+  email : VARCHAR(150)
+  * password_hash : VARCHAR(255)
+  * role : VARCHAR(20)
+  * verification_level : VARCHAR(20)
+  * is_blocked : BOOLEAN
+  blocked_until : TIMESTAMP
+  * created_at : TIMESTAMP
+}
+
+entity "wallets" as wallets {
+  * wallet_id : UUID <<PK>>
+  --
+  * user_id : UUID <<FK, UK>>
+  * currency : CHAR(3)
+  * status : VARCHAR(20)
+  * created_at : TIMESTAMP
+}
+
+entity "ledger_entries" as ledger {
+  * entry_id : UUID <<PK>>
+  --
+  * wallet_id : UUID <<FK>>
+  payment_id : UUID <<FK>>
+  * entry_type : VARCHAR(30)
+  * balance_bucket : VARCHAR(20)
+  * amount : DECIMAL(12,2)
+  * reference : VARCHAR(64)
+  * created_at : TIMESTAMP
+}
+
+entity "billers" as billers {
+  * biller_id : UUID <<PK>>
+  --
+  * code : VARCHAR(30) <<UK>>
+  * name : VARCHAR(100)
+  * service_type : VARCHAR(30)
+  * protocol : VARCHAR(30)
+  * required_fields_schema : JSONB
+  * min_amount : DECIMAL(12,2)
+  * max_amount : DECIMAL(12,2)
+  * is_active : BOOLEAN
+  * created_at : TIMESTAMP
+}
+
+entity "fee_rules" as fee_rules {
+  * fee_rule_id : UUID <<PK>>
+  --
+  * biller_id : UUID <<FK>>
+  * fee_type : VARCHAR(20)
+  fixed_amount : DECIMAL(12,2)
+  percentage_rate : DECIMAL(5,4)
+  min_fee : DECIMAL(12,2)
+  tier_threshold : DECIMAL(12,2)
+  tier_above_amount : DECIMAL(12,2)
+  promo_start : TIMESTAMP
+  promo_end : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "system_configs" as configs {
+  * config_key : VARCHAR(80) <<PK>>
+  --
+  * config_value : VARCHAR(255)
+  description : TEXT
+  updated_by : UUID <<FK>>
+  * updated_at : TIMESTAMP
+}
+
+entity "payments" as payments {
+  * payment_id : UUID <<PK>>
+  --
+  * reference : VARCHAR(64) <<UK>>
+  * idempotency_key : VARCHAR(100) <<UK>>
+  * customer_user_id : UUID <<FK>>
+  agent_user_id : UUID <<FK>>
+  * biller_id : UUID <<FK>>
+  * customer_account_ref : VARCHAR(64)
+  * bill_amount : DECIMAL(12,2)
+  * service_fee : DECIMAL(12,2)
+  * total_amount : DECIMAL(12,2)
+  * agent_commission : DECIMAL(12,2)
+  * status : VARCHAR(30)
+  failure_reason : TEXT
+  * retry_count : INT
+  next_retry_at : TIMESTAMP
+  biller_tx_ref : VARCHAR(100)
+  * created_at : TIMESTAMP
+  * updated_at : TIMESTAMP
+}
+
+entity "payment_state_history" as state_hist {
+  * history_id : UUID <<PK>>
+  --
+  * payment_id : UUID <<FK>>
+  from_status : VARCHAR(30)
+  * to_status : VARCHAR(30)
+  reason : TEXT
+  * changed_at : TIMESTAMP
+}
+
+entity "refund_requests" as refunds {
+  * refund_request_id : UUID <<PK>>
+  --
+  * payment_id : UUID <<FK, UK>>
+  * requested_by : UUID <<FK>>
+  reviewed_by : UUID <<FK>>
+  * reason : TEXT
+  * status : VARCHAR(20)
+  * created_at : TIMESTAMP
+  reviewed_at : TIMESTAMP
+}
+
+entity "notifications" as notifs {
+  * notification_id : UUID <<PK>>
+  --
+  payment_id : UUID <<FK>>
+  * user_id : UUID <<FK>>
+  * channel : VARCHAR(20)
+  * template_code : VARCHAR(50)
+  * payload : JSONB
+  * status : VARCHAR(20)
+  * attempt_count : INT
+  last_error : TEXT
+  * created_at : TIMESTAMP
+  sent_at : TIMESTAMP
+}
+
+entity "audit_logs" as audits {
+  * audit_id : UUID <<PK>>
+  --
+  actor_user_id : UUID <<FK>>
+  * actor_type : VARCHAR(20)
+  * action : VARCHAR(60)
+  * entity_type : VARCHAR(40)
+  * entity_id : VARCHAR(64)
+  * reason : TEXT
+  metadata : JSONB
+  * created_at : TIMESTAMP
+}
+
+entity "reconciliation_runs" as recon_runs {
+  * run_id : UUID <<PK>>
+  --
+  * biller_id : UUID <<FK>>
+  * settlement_date : DATE
+  * file_name : VARCHAR(255)
+  * total_records : INT
+  * matched_count : INT
+  * discrepancy_count : INT
+  * status : VARCHAR(20)
+  * created_at : TIMESTAMP
+}
+
+entity "reconciliation_discrepancies" as recon_disc {
+  * discrepancy_id : UUID <<PK>>
+  --
+  * run_id : UUID <<FK>>
+  * payment_reference : VARCHAR(64)
+  paylink_status : VARCHAR(30)
+  biller_status : VARCHAR(30)
+  paylink_amount : DECIMAL(12,2)
+  biller_amount : DECIMAL(12,2)
+  * resolution_status : VARCHAR(20)
+  notes : TEXT
+  * created_at : TIMESTAMP
+}
+
+note bottom of wallets
+  Available and Held balances are derived
+  dynamically by summing ledger_entries
+  per balance_bucket (never overwritten).
+end note
+
+users ||--|| wallets : owns
+users ||--o{ payments : initiates
+users ||--o{ payments : processes_as_agent
+users ||--o{ notifs : receives
+users ||--o{ audits : triggers
+users ||--o{ refunds : requests_or_reviews
+users ||--o{ configs : updates
+
+wallets ||--o{ ledger : records
+payments ||--o{ ledger : generates
+
+billers ||--o{ fee_rules : configures
+billers ||--o{ payments : receives
+billers ||--o{ recon_runs : reconciled_in
+
+payments ||--o{ state_hist : tracks
+payments ||--o| refunds : disputed_via
+payments ||--o{ notifs : triggers
+
+recon_runs ||--o{ recon_disc : flags
+
+@enduml
