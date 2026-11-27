@@ -1,86 +1,129 @@
-@startuml PayLink_Domain
+@startuml PayLink_Domain_Class_Diagram_Simple_Final
+
+title PayLink - Domain Class Diagram
+left to right direction
+
 skinparam classAttributeIconSize 0
 skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #475569
+skinparam nodesep 24
+skinparam ranksep 28
 hide empty members
-title PayLink - Domain Class Diagram
 
 package "Accounts & Wallet" {
-  abstract class User {
-    - id : UUID
-    - fullName : String
-    - phone : String
-    - blocked : boolean
-    + block()
-    + unblock()
+  abstract class AccountHolder {
+    id : UUID
+    fullName : String
+    phone : String
+    status : String
   }
   class Customer {
-    - verificationLevel : VerificationLevel
-    + upgradeToVerified()
+    verificationLevel : VerificationLevel
   }
   class Agent {
-    - terminalId : String
+    terminalId : String
+  }
+  class Wallet {
+    id : UUID
+    availableBalance() : Money
+    heldBalance() : Money
+  }
+  class LedgerEntry {
+    id : UUID
+    type : String
+    bucket : BalanceBucket
+    direction : EntryDirection
+    amount : Money
+    reference : String
+    createdAt : Instant
+  }
+  class FundsHold {
+    id : UUID
+    amount : Money
+    status : String
+    createdAt : Instant
+  }
+  class WalletTopUp {
+    id : UUID
+    amount : Money
+    method : TopUpMethod
+    status : String
+    createdAt : Instant
+  }
+  class AccountBlock {
+    id : UUID
+    source : BlockSource
+    reason : String
+    blockedAt : Instant
+    blockedUntil : Instant
   }
   enum VerificationLevel {
     BASIC
     VERIFIED
   }
-  class Wallet {
-    - id : UUID
-    - version : long
-    + availableBalance() : Money
-    + heldBalance() : Money
-    + placeHold(paymentId, amount)
-    + confirmHold(paymentId)
-    + releaseHold(paymentId)
-    + credit(amount, reason)
+  enum BalanceBucket {
+    AVAILABLE
+    HELD
   }
-  class LedgerEntry {
-    - type : LedgerEntryType
-    - amount : Money
-    - paymentId : UUID
-    - createdAt : Instant
+  enum EntryDirection {
+    CREDIT
+    DEBIT
   }
-  enum LedgerEntryType {
-    TOP_UP
-    HOLD
-    HOLD_RELEASE
-    CHARGE
-    FEE_INCOME
-    COMMISSION
-    REFUND
+  enum TopUpMethod {
+    SIMULATED_CARD
+    AGENT_CASH
+  }
+  enum BlockSource {
+    VELOCITY
+    SUPPORT
   }
 }
 
 package "Biller Catalog" {
   class Biller {
-    - code : String
-    - name : String
-    - active : boolean
+    code : String
+    name : String
+    enabled : boolean
   }
   class BillerService {
-    - serviceType : ServiceType
-    - minAmount : Money
-    - maxAmount : Money
-    - requiredFields : List<String>
-    - active : boolean
+    id : UUID
+    serviceType : String
+    minimumAmount : Money
+    maximumAmount : Money
+    enabled : boolean
   }
-  enum ServiceType {
-    ELECTRICITY
-    WATER
-    MOBILE_TOPUP
-    INTERNET
+  class RequiredInputField {
+    name : String
+    dataType : String
+    required : boolean
   }
 }
 
 package "Payment Processing" {
   class Payment {
-    - reference : String
-    - idempotencyKey : String
-    - billAmount : Money
-    - fee : Money
-    - totalAmount : Money
-    - status : PaymentStatus
-    + transitionTo(next : PaymentStatus)
+    reference : String
+    idempotencyKey : String
+    billAmount : Money
+    feeAmount : Money
+    totalAmount : Money
+    status : PaymentStatus
+    requeryAttemptCount : int
+    createdAt : Instant
+  }
+  class PaymentHistory {
+    fromStatus : PaymentStatus
+    toStatus : PaymentStatus
+    reason : String
+    occurredAt : Instant
+  }
+  class RefundRequest {
+    id : UUID
+    reason : String
+    status : String
+    requestedAt : Instant
+    decisionAt : Instant
   }
   enum PaymentStatus {
     INITIATED
@@ -92,154 +135,195 @@ package "Payment Processing" {
     REJECTED
     REFUNDED
   }
-  interface PaymentState {
-    + handle(p : Payment, event : PaymentEvent)
-  }
-  note right of PaymentState
-    State pattern: one implementation
-    per PaymentStatus (8 classes in code)
-  end note
-  class PaymentHistory {
-    - from : PaymentStatus
-    - to : PaymentStatus
-    - reason : String
-    - at : Instant
-  }
-  class PayBillService <<service>> {
-    + pay(command) : PaymentResult
-  }
-  class RetryUnknownCommand <<command>> {
-    + execute()
-  }
 }
 
 package "Fees & Commissions" {
-  interface FeeStrategy {
-    + calculate(amount : Money) : Money
+  class FeeRule {
+    type : FeeRuleType
+    fixedAmount : Money
+    percentage : Decimal
+    minimumFee : Money
+    thresholdAmount : Money
+    feeAtOrBelowThreshold : Money
+    feeAboveThreshold : Money
+    enabled : boolean
   }
-  class FixedFee
-  class PercentageFee
-  class TieredFee
-  class PromotionFee
-  class CommissionCalculator
+  enum FeeRuleType {
+    FIXED
+    PERCENTAGE
+    TIERED
+  }
+  class Promotion {
+    id : UUID
+    startsAt : Instant
+    endsAt : Instant
+    enabled : boolean
+  }
+  class Commission {
+    id : UUID
+    amount : Money
+    status : String
+    creditedAt : Instant
+  }
 }
 
 package "Fraud Checks" {
-  interface FraudRule {
-    + check(ctx : PaymentContext) : FraudResult
-    + setNext(rule : FraudRule)
+  class PaymentLimitPolicy {
+    minimumSinglePayment : Money
+    maximumSinglePayment : Money
+    basicDailyLimit : Money
+    verifiedDailyLimit : Money
   }
-  class BlockedAccountRule
-  class DailyLimitRule
-  class VelocityRule
-}
-
-package "Biller Integration" {
-  interface BillerGateway {
-    + inquire(req) : BillInfo
-    + pay(req) : BillerResponse
-    + queryStatus(ref) : BillerResponse
-  }
-  class ElectroCoAdapter
-  class AquaCoAdapter
-  class TopUpNetAdapter
-  class BillerGatewayFactory {
-    + forBiller(code) : BillerGateway
+  class VelocityPolicy {
+    maximumPayments : int
+    windowSeconds : int
+    blockDurationMinutes : int
   }
 }
 
-package "Notifications" {
-  interface PaymentObserver {
-    + onEvent(e : PaymentEvent)
-  }
-  class NotificationService
+package "Notifications & Audit" {
   class Notification {
-    - channel : Channel
-    - status : DeliveryStatus
-    - attempts : int
+    id : UUID
+    channel : String
+    status : String
+    attemptCount : int
+    createdAt : Instant
   }
-  enum Channel {
-    SMS
-    EMAIL
-    PUSH
-  }
-  enum DeliveryStatus {
-    PENDING
-    SENT
-    UNDELIVERED
+  class AuditLogEntry {
+    id : UUID
+    actorId : String
+    action : String
+    reason : String
+    targetReference : String
+    occurredAt : Instant
   }
 }
 
 package "Reconciliation" {
+  class SettlementFile {
+    id : UUID
+    billerCode : String
+    businessDate : LocalDate
+    receivedAt : Instant
+  }
+  class SettlementRecord {
+    externalReference : String
+    paymentReference : String
+    amount : Money
+    result : String
+  }
   class ReconciliationReport {
-    - date : LocalDate
-    - billerCode : String
+    id : UUID
+    reportDate : LocalDate
+    createdAt : Instant
   }
-  class Difference {
-    - paymentRef : String
-    - type : String
-    - note : String
+  class ReconciliationDifference {
+    type : String
+    paymentReference : String
+    details : String
   }
 }
 
-package "Shared" {
+package "Shared Value Objects" {
   class Money <<value object>> {
-    - amount : BigDecimal
-    - currency : String
-  }
-  class AuditLog {
-    - actor : String
-    - action : String
-    - reason : String
-    - at : Instant
+    amount : BigDecimal
+    currency : String = EGP
   }
 }
 
-User <|-- Customer
-User <|-- Agent
-Customer --> VerificationLevel
-User "1" -- "1" Wallet
-Wallet "1" *-- "0..*" LedgerEntry
-LedgerEntry --> LedgerEntryType
+' Account and wallet relationships
+AccountHolder <|-- Customer
+AccountHolder <|-- Agent
+AccountHolder "1" -- "1" Wallet : owns
+AccountHolder "1" -- "0..*" AccountBlock : block history
+Wallet "1" *-- "0..*" LedgerEntry : records
+Wallet "1" *-- "0..*" FundsHold : holds
+Wallet "1" -- "0..*" WalletTopUp : receives
+WalletTopUp "0..*" --> "0..1" Agent : cash top-up by
+WalletTopUp "1" --> "0..1" LedgerEntry : creates on success
 
-Biller "1" *-- "1..*" BillerService
-BillerService --> ServiceType
+' Catalog and payment relationships
+Biller "1" *-- "1..*" BillerService : offers
+BillerService "1" *-- "1..*" RequiredInputField : requires
+Customer "1" -- "0..*" Payment : makes
+Agent "0..1" -- "0..*" Payment : assists
+Wallet "1" -- "0..*" Payment : payment source
+BillerService "1" -- "0..*" Payment : billed service
+Payment "1" *-- "0..*" PaymentHistory : history
+Payment "1" -- "0..1" FundsHold : reserves
+Payment "1" -- "0..*" LedgerEntry : financial entries
+Payment "1" -- "0..*" RefundRequest : refund requests
+Customer "1" -- "0..*" RefundRequest : submits
 
-Payment --> PaymentStatus
-Payment --> PaymentState : current state
-Payment "1" *-- "1..*" PaymentHistory
-Payment "*" --> "1" Customer
-Payment "*" --> "0..1" Agent
-Payment "*" --> "1" BillerService
-PayBillService ..> Payment
-PayBillService ..> FraudRule
-PayBillService ..> FeeStrategy
-PayBillService ..> BillerGatewayFactory
-PayBillService ..> Wallet
-RetryUnknownCommand ..> BillerGateway
+' Fees and commissions
+BillerService "1" --> "1" FeeRule : uses
+Biller "1" -- "0..*" Promotion : offers
+Promotion "0..1" -- "0..*" Payment : applied to
+Payment "1" -- "0..1" Commission : may earn
+Agent "1" -- "0..*" Commission : receives
+Commission "1" --> "0..1" LedgerEntry : creates on credit
 
-FeeStrategy <|.. FixedFee
-FeeStrategy <|.. PercentageFee
-FeeStrategy <|.. TieredFee
-FeeStrategy <|.. PromotionFee
-CommissionCalculator ..> Agent
+' Fraud, notifications, audit and reconciliation
+Payment "1" -- "0..*" Notification : outcome messages
+Biller "1" -- "0..*" SettlementFile : sends
+SettlementFile "1" *-- "0..*" SettlementRecord : contains
+SettlementFile "1" -- "0..*" ReconciliationReport : processed into
+ReconciliationReport "1" *-- "0..*" ReconciliationDifference : reports
+SettlementRecord "0..*" --> "0..1" ReconciliationDifference : may cause
 
-FraudRule <|.. BlockedAccountRule
-FraudRule <|.. DailyLimitRule
-FraudRule <|.. VelocityRule
+' Main business rules
+note bottom of Wallet
+  Available and held balances are calculated from ledger entries.
+  They are not stored as independently updated balance values.
+end note
 
-BillerGateway <|.. ElectroCoAdapter
-BillerGateway <|.. AquaCoAdapter
-BillerGateway <|.. TopUpNetAdapter
-BillerGatewayFactory ..> BillerGateway
+note bottom of Payment
+  Lifecycle: Initiated -> FundsHeld or Rejected;
+  FundsHeld -> SentToBiller; SentToBiller -> Completed,
+  Failed or Unknown; Unknown -> Completed or Failed;
+  Failed -> Refunded. Completed, Rejected and Refunded are final.
+  Unknown is never automatically refunded.
+end note
 
-PaymentObserver <|.. NotificationService
-NotificationService "1" --> "0..*" Notification
-Notification --> Channel
-Notification --> DeliveryStatus
+note bottom of RefundRequest
+  FR-27 is a separate approval workflow for a Completed payment.
+  Approval creates a compensating credit ledger entry.
+  It does not add a Completed -> Refunded transition unless confirmed.
+end note
 
-ReconciliationReport "1" *-- "0..*" Difference
+note bottom of PaymentLimitPolicy
+  Single payment: 5 EGP minimum, 10,000 EGP maximum.
+  Daily limit: 5,000 EGP BASIC, 30,000 EGP VERIFIED.
+  These values are configurable.
+end note
 
-LedgerEntry --> Money
-Payment --> Money
+note bottom of VelocityPolicy
+  More than 5 payments in 60 seconds creates a 10-minute VELOCITY block.
+  A SUPPORT block remains until support unblocks the account.
+end note
+
+note bottom of Promotion
+  The selected biller's fee is zero during the configured promotion period.
+end note
+
+note bottom of Commission
+  Commission is 40% of the service fee and is credited only
+  when the related payment becomes Completed. Credit creates a ledger entry.
+end note
+
+note bottom of Notification
+  SMS and email failures are retried up to 3 times.
+  Push failures are logged asynchronously and do not change payment status.
+end note
+
+note bottom of AuditLogEntry
+  Every money movement and admin/support action is logged
+  with actor, time and reason. Audit records are immutable.
+end note
+
+note bottom of ReconciliationReport
+  Differences are sent for support review. Reconciliation does not
+  automatically debit the customer's wallet.
+end note
+
 @enduml

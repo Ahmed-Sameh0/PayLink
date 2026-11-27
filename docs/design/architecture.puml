@@ -1,76 +1,110 @@
-@startuml PayLink_Architecture
-skinparam componentStyle rectangle
+@startuml PayLink_Architecture_Simple_Final
+
+title PayLink - Layered Modular Monolith Architecture
+left to right direction
+
 skinparam shadowing false
-title PayLink - Layered Modular Monolith (Phase 1)
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #475569
+skinparam PackageBorderColor #64748B
+skinparam componentBorderColor #64748B
+skinparam nodesep 30
+skinparam ranksep 35
 
-actor Customer
-actor Agent
-actor "Admin / Support" as Admin
-
-package "PayLink Application (Spring Boot, Java 21)" {
-
-  package "Presentation Layer" {
-    [REST Controllers\n(OpenAPI)] as API
-  }
-
-  package "Business Modules" {
-    component "Accounts & Wallet" as ACC
-    component "Biller Catalog" as CAT
-    component "Payment Processing" as PAY
-    component "Fees & Commissions" as FEE
-    component "Fraud Checks" as FRD
-    component "Biller Integration" as INT
-    component "Notifications" as NOT
-    component "Reconciliation" as REC
-  }
-
-  queue "Spring Events\n(broker in Phase 2)" as BUS
-  [Audit Log + Config] as SHARED
-}
+' External users and systems
+cloud "External Clients\nCustomer / Agent / Admin / Support" as CLIENTS
 
 database "SQL Server" as DB
+package "External Billers" as BILLERS {
+  component "ElectroCo\nREST / JSON" as EC
+  component "AquaCo\nSOAP-style XML / HTTP" as AQ
+  component "NetCo\nCSV (optional)" as NC
+}
+component "TopUpNet\nAsync REST + callback" as TU
+cloud "SMS / Email / Push Providers" as NOTIFICATION_PROVIDERS
+folder "Daily Settlement Files\nprovided by billers" as SETTLEMENT_FILES
 
-package "Mock Billers" {
-  [ElectroCo (REST/JSON)] as EC
-  [AquaCo (SOAP/XML)] as AQ
-  [TopUpNet (async REST)] as TU
-  [NetCo (CSV batch, optional)] as NC
+' One application with four clear layers
+package "PayLink - one Spring Boot application (Java 21)" {
+
+  package "1. Presentation Layer" {
+    component "REST Controllers\n(OpenAPI)" as REST
+    component "Biller Callback Controller" as CALLBACK
+  }
+
+  package "2. Application Layer" {
+    component "Business Modules\n\nPayment Processing\nAccounts & Wallet\nBiller Catalog\nFees & Commissions\nFraud Checks\nBiller Integration\nNotifications\nReconciliation" as MODULES
+
+    component "Shared Application Services\nScheduler / Audit / Configuration" as SHARED
+
+    package "Module-owned Ports" as PORTS {
+      interface "Repository Ports\n(one contract per module)" as REPOSITORIES
+      interface "Biller Gateway Port" as BILLER_PORT
+      interface "Notification Provider Port" as NOTIFICATION_PORT
+      interface "Settlement File Port" as SETTLEMENT_PORT
+      interface "Event Publisher Port" as EVENT_PORT
+    }
+  }
+
+  package "3. Domain Layer" {
+    component "Domain Model & Business Rules\nPayment / Wallet / Ledger / Money\nFee Rules / Fraud Policies" as DOMAIN
+  }
+
+  package "4. Infrastructure Layer" {
+    component "Persistence & Integration Adapters\n\nSQL Server adapters (one per module)\nBiller adapters (one per biller)\nNotification provider adapter\nSettlement file adapter\nSpring Application Events adapter" as ADAPTERS
+  }
 }
 
-cloud "SMS / Email / Push" as EXT
+' Main dependency direction
+CLIENTS --> REST
+REST --> MODULES : calls module public interfaces
+TU --> CALLBACK : asynchronous callback
+CALLBACK --> MODULES : callback handling
+MODULES ..> DOMAIN : uses domain model
+MODULES ..> PORTS : uses the required contracts
+ADAPTERS ..> PORTS : implements the contracts
 
-Customer --> API
-Agent --> API
-Admin --> API
-TU ..> API : callback
+' Infrastructure connects to external technologies
+ADAPTERS --> DB
+ADAPTERS --> BILLERS
+ADAPTERS --> TU
+ADAPTERS --> NOTIFICATION_PROVIDERS
+SETTLEMENT_FILES --> ADAPTERS : read and parse
 
-API --> PAY
-API --> ACC
-API --> CAT
+' Short notes for the important design decisions
+note right of MODULES
+  Payment Processing coordinates the payment flow.
+  Notifications and Reconciliation also handle
+  events and scheduled background work.
+  Every module has its own package, public interface
+  and tests.
+end note
 
-PAY --> CAT : biller rules
-PAY --> FEE : fee
-PAY --> FRD : checks
-PAY --> ACC : hold / charge / release
-PAY --> INT : inquire / pay
-PAY --> BUS : publish events
+note right of REPOSITORIES
+  Ports are separate contracts owned by the modules
+  that use them. They are grouped here only to keep
+  the diagram readable; there is no shared mega-interface.
+end note
 
-BUS --> NOT
-BUS --> REC
-BUS --> SHARED
+note bottom of ADAPTERS
+  Phase 1 uses in-process Spring Application Events,
+  not a message queue. A broker may be considered
+  for Phase 2 through an Architecture Decision Record.
 
-INT --> EC
-INT --> AQ
-INT --> TU
-INT --> NC
-NOT --> EXT
-REC --> INT : settlement files
+  Adding a biller means adding its adapter and
+  configuration, without changing other modules.
+end note
 
-ACC --> DB
-CAT --> DB
-PAY --> DB
-FRD --> DB
-NOT --> DB
-REC --> DB
-SHARED --> DB
+note bottom of SETTLEMENT_FILES
+  Billers provide the daily files; PayLink reads them
+  and passes parsed records to Reconciliation.
+end note
+
+note bottom of DOMAIN
+  Domain code does not depend on Spring,
+  SQL Server or biller SDKs.
+end note
+
 @enduml
