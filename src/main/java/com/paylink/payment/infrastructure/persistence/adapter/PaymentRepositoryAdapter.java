@@ -1,3 +1,4 @@
+
 package com.paylink.payment.infrastructure.persistence.adapter;
 
 import com.paylink.payment.application.ports.PaymentRepository;
@@ -30,10 +31,15 @@ public class PaymentRepositoryAdapter implements PaymentRepository {
 
     @Override
     public void save(Payment payment) {
-        PaymentEntity entity = repository.findById(payment.getReference())
-                .orElseGet(PaymentEntity::new);
 
-        entity.updateFromDomain(payment);
+        PaymentEntity entity = repository.findById(payment.getReference())
+                .orElse(null);
+
+        if (entity == null) {
+            entity = PaymentEntity.fromDomain(payment);
+        } else {
+            entity.updateFromDomain(payment);
+        }
 
         repository.save(entity);
     }

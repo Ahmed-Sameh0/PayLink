@@ -1,3 +1,4 @@
+
 package com.paylink.payment.infrastructure.persistence.entity;
 
 import com.paylink.payment.domain.Payment;
@@ -66,7 +67,15 @@ public class PaymentEntity {
     )
     private List<PaymentHistoryEntity> histories = new ArrayList<>();
 
+    // Required by JPA
     protected PaymentEntity() {
+    }
+
+    // Factory method for creating a new entity from Domain
+    public static PaymentEntity fromDomain(Payment payment) {
+        PaymentEntity entity = new PaymentEntity();
+        entity.updateFromDomain(payment);
+        return entity;
     }
 
     public void updateFromDomain(Payment payment) {
