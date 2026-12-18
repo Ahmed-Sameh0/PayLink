@@ -29,6 +29,7 @@ public class AccountAdministration {
   }
 
   public void upgradeToVerified(UUID adminId, UUID customerId, String reason) {
+    requireReason(reason);
     requireRole(adminId, AccountRole.ADMIN);
     AccountHolder customer = find(customerId);
     customer.upgradeToVerified();
@@ -37,6 +38,7 @@ public class AccountAdministration {
   }
 
   public void block(UUID actorId, UUID targetId, String reason) {
+    requireReason(reason);
     requireRole(actorId, AccountRole.SUPPORT, AccountRole.ADMIN);
     AccountHolder target = find(targetId);
     target.block(BlockSource.SUPPORT, reason, clock.instant(), null);
@@ -46,6 +48,7 @@ public class AccountAdministration {
 
   /** Lifts every active block, including a velocity block, immediately. */
   public void unblock(UUID actorId, UUID targetId, String reason) {
+    requireReason(reason);
     requireRole(actorId, AccountRole.SUPPORT, AccountRole.ADMIN);
     AccountHolder target = find(targetId);
     target.unblock(clock.instant());
@@ -60,6 +63,12 @@ public class AccountAdministration {
     target.block(BlockSource.VELOCITY, reason, now, now.plus(duration));
     accounts.save(target);
     record(null, ActorType.SYSTEM, "ACCOUNT_BLOCKED_VELOCITY", accountId, reason);
+  }
+
+  private static void requireReason(String reason) {
+    if (reason == null || reason.isBlank()) {
+      throw new IllegalArgumentException("a reason is required");
+    }
   }
 
   private void requireRole(UUID actorId, AccountRole... allowed) {
