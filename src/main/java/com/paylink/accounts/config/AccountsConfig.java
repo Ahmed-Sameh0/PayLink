@@ -3,6 +3,7 @@ package com.paylink.accounts.config;
 import com.paylink.accounts.application.AccountAdministration;
 import com.paylink.accounts.application.AccountQueries;
 import com.paylink.accounts.application.AuthenticateAccount;
+import com.paylink.accounts.application.BootstrapAdministrator;
 import com.paylink.accounts.application.GetWalletOverview;
 import com.paylink.accounts.application.PaymentAccountBlockAdapter;
 import com.paylink.accounts.application.PaymentAccountVerificationAdapter;
@@ -19,6 +20,7 @@ import com.paylink.accounts.application.ports.TopUpRepository;
 import com.paylink.accounts.application.ports.UnitOfWork;
 import com.paylink.accounts.application.ports.WalletRepository;
 import com.paylink.accounts.infrastructure.SimulatedCardGateway;
+import com.paylink.accounts.infrastructure.security.AccessTokenService;
 import com.paylink.accounts.infrastructure.SpringUnitOfWork;
 import com.paylink.accounts.infrastructure.security.Pbkdf2PasswordHasher;
 import com.paylink.fraud.application.ports.AccountBlockPort;
@@ -26,9 +28,12 @@ import com.paylink.fraud.application.ports.AccountVerificationPort;
 import com.paylink.payment.application.ports.WalletPort;
 import com.paylink.shared.audit.AuditLogPort;
 import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /** Wires the plain Accounts & Wallet classes into Spring. The domain/application code stays Spring-free. */
@@ -70,6 +75,33 @@ public class AccountsConfig {
   @Bean
   AuthenticateAccount authenticateAccount(AccountRepository accounts, PasswordHasher hasher) {
     return new AuthenticateAccount(accounts, hasher);
+  }
+
+  @Bean
+  ApplicationRunner bootstrapAdministrator(
+      AccountRepository accounts,
+      PasswordHasher hasher,
+      AuditLogPort audit,
+      UnitOfWork unitOfWork,
+      Clock clock,
+      @Value("${paylink.security.bootstrap-admin.phone:}") String phone,
+      @Value("${paylink.security.bootstrap-admin.name:PayLink Administrator}") String name,
+      @Value("${paylink.security.bootstrap-admin.password:}") String password) {
+    BootstrapAdministrator bootstrap =
+        new BootstrapAdministrator(accounts, hasher, audit, unitOfWork, clock);
+    return args -> {
+      if (phone != null && !phone.isBlank()) {
+        bootstrap.execute(name, phone, password);
+      }
+    };
+  }
+
+  @Bean
+  AccessTokenService accessTokenService(
+      @Value("${paylink.security.token-secret}") String secret,
+      @Value("${paylink.security.token-lifetime:PT30M}") Duration lifetime,
+      Clock clock) {
+    return new AccessTokenService(secret, lifetime, clock);
   }
 
   @Bean

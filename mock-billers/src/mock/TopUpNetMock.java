@@ -29,12 +29,14 @@ final class TopUpNetMock {
 
   private final Behavior behavior = new Behavior();
   private final long callbackDelayMs;
+  private final String callbackSecret;
   private final HttpClient client = HttpClient.newHttpClient();
   private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
   private final Map<String, String> status = new ConcurrentHashMap<>();
 
-  TopUpNetMock(long callbackDelayMs) {
+  TopUpNetMock(long callbackDelayMs, String callbackSecret) {
     this.callbackDelayMs = callbackDelayMs;
+    this.callbackSecret = callbackSecret;
   }
 
   HttpServer start(int port) throws IOException {
@@ -93,9 +95,12 @@ final class TopUpNetMock {
 
   private void post(String url, String json) {
     try {
-      client.send(HttpRequest.newBuilder(URI.create(url))
-              .header("Content-Type", "application/json")
-              .POST(HttpRequest.BodyPublishers.ofString(json)).build(),
+      HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
+          .header("Content-Type", "application/json");
+      if (callbackSecret != null && !callbackSecret.isBlank()) {
+        request.header("X-TopUpNet-Callback-Secret", callbackSecret);
+      }
+      client.send(request.POST(HttpRequest.BodyPublishers.ofString(json)).build(),
           HttpResponse.BodyHandlers.discarding());
     } catch (IOException | InterruptedException | IllegalArgumentException e) {
       System.err.println("TopUpNet callback to " + url + " failed: " + e);
