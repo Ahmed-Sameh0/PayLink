@@ -1,5 +1,6 @@
 package com.paylink.fees.application;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -35,7 +36,7 @@ public class CalculateFee {
                 .anyMatch(promotion -> promotion.isActiveFor(billerCode, now));
 
         if (promotionActive) {
-            return new Money(java.math.BigDecimal.ZERO.setScale(2), billAmount.getCurrency());
+            return new Money(BigDecimal.ZERO.setScale(2), billAmount.getCurrency());
         }
         return FeeStrategyFactory.create(rule).calculate(billAmount);
     }
