@@ -26,7 +26,9 @@ public final class MockBillers {
     new ElectroCoMock().start(electro);
     new AquaCoMock(env("AQUACO_MIN_DELAY_MS", 2000), env("AQUACO_MAX_DELAY_MS", 4000))
         .start(aqua);
-    new TopUpNetMock(env("TOPUPNET_CALLBACK_DELAY_MS", 3000)).start(topup);
+    new TopUpNetMock(
+        env("TOPUPNET_CALLBACK_DELAY_MS", 3000), System.getenv("TOPUPNET_CALLBACK_SECRET"))
+        .start(topup);
 
     System.out.println("Mock billers up: ElectroCo=" + electro + " AquaCo=" + aqua
         + " TopUpNet=" + topup);

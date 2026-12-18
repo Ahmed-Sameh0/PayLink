@@ -5,6 +5,7 @@ import com.paylink.payment.application.payment.InquireBill;
 import com.paylink.payment.application.ports.PaymentRepository;
 import com.paylink.payment.presentation.dto.PayBillRequest;
 import com.paylink.payment.presentation.dto.PaymentResponse;
+import com.paylink.accounts.application.exception.NotAuthorizedException;
 import com.paylink.shared.domain.Money;
 import java.util.Map;
 import java.util.Objects;
@@ -28,13 +29,15 @@ public class PayBillController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentResponse> payBill(@RequestBody PayBillRequest request) {
+    public ResponseEntity<PaymentResponse> payBill(
+            @RequestAttribute("authenticatedCaller") AuthenticatedCaller caller,
+            @RequestBody PayBillRequest request) {
         Money billAmount = new Money(request.billAmount(), request.currency());
 
         var payment = payBill.execute(
                 request.reference(),
                 request.idempotencyKey(),
-                request.customerId(),
+                caller.accountId().toString(),
                 request.billerCode(),
                 request.serviceType(),
                 request.customerReference(),
