@@ -12,6 +12,8 @@ import com.paylink.accounts.domain.LedgerEntry;
 import com.paylink.accounts.domain.Wallet;
 import com.paylink.shared.audit.AuditLogPort;
 import com.paylink.shared.domain.Money;
+import com.paylink.accounts.domain.LedgerEntryType;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
@@ -118,6 +120,68 @@ public class WalletService {
           }
           return true;
         });
+  }
+
+  /**
+   * FR-27: compensating credit for an approved refund of a COMPLETED payment. Safe to repeat for
+   * the same refund request, and the total refunded can never exceed the payment's held amount.
+   */
+  public boolean creditRefund(UUID refundRequestId, String paymentReference, Money amount) {
+    Objects.requireNonNull(refundRequestId, "refundRequestId cannot be null");
+    requireReference(paymentReference);
+    Objects.requireNonNull(amount, "amount cannot be null");
+    return unitOfWork.execute(
+        () -> {
+          Optional<FundsHold> unlocked = holds.findByPaymentReference(paymentReference);
+          if (unlocked.isEmpty()) {
+            return false;
+          }
+          Wallet wallet =
+              wallets
+                  .findByIdForUpdate(unlocked.get().getWalletId())
+                  .orElseThrow(() -> new WalletNotFoundException("Wallet of hold is missing"));
+          FundsHold hold = holds.findByPaymentReference(paymentReference).orElseThrow();
+
+          if (hold.getStatus() != FundsHoldStatus.CAPTURED) {
+            return false;
+          }
+          if (ledger.existsByWalletIdAndReference(wallet.getId(), "REFUND-" + refundRequestId)) {
+            return true;
+          }
+          BigDecimal alreadyRefunded =
+              ledger.sumAmountByTypeAndPaymentReference(LedgerEntryType.REFUND, paymentReference);
+          if (alreadyRefunded.add(amount.getAmount()).compareTo(hold.getAmount().getAmount()) > 0) {
+            return false;
+          }
+          wallet.creditRefund(refundRequestId, paymentReference, amount);
+          persistEntries(wallet, "Refund of completed payment " + paymentReference);
+          return true;
+        });
+  }
+
+  /** FR-17: the agent's share of the fee, credited when the payment completes. Once per payment. */
+  public boolean creditCommission(UUID agentId, String paymentReference, Money amount) {
+    requireReference(paymentReference);
+    Objects.requireNonNull(amount, "amount cannot be null");
+    return unitOfWork.execute(
+        () -> {
+          Wallet wallet =
+              wallets
+                  .findByOwnerIdForUpdate(agentId)
+                  .orElseThrow(() -> new WalletNotFoundException("No wallet for agent " + agentId));
+          if (ledger.existsByWalletIdAndReference(wallet.getId(), "COMMISSION-" + paymentReference)) {
+            return true;
+          }
+          wallet.creditCommission(paymentReference, amount);
+          persistEntries(wallet, "Agent commission for completed payment " + paymentReference);
+          return true;
+        });
+  }
+
+  private void persistEntries(Wallet wallet, String reason) {
+    List<LedgerEntry> entries = List.copyOf(wallet.getPendingEntries());
+    wallets.save(wallet);
+    auditor.system(entries, reason);
   }
 
   private HoldOutcome replayHold(FundsHold existing, Wallet wallet, Money amount) {
