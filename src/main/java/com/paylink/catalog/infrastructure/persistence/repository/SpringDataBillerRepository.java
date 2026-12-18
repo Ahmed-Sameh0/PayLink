@@ -7,9 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface SpringDataBillerRepository extends JpaRepository<BillerEntity, String> {
 
-    @EntityGraph(attributePaths = {"services", "services.requiredFields"})
+    @EntityGraph(attributePaths = {"services"})
     Optional<BillerEntity> findWithServicesByCode(String code);
 
-    @EntityGraph(attributePaths = {"services", "services.requiredFields"})
+    @EntityGraph(attributePaths = {"services"})
     java.util.List<BillerEntity> findAllByOrderByCode();
 }
