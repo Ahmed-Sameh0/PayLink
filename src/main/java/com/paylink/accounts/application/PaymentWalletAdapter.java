@@ -18,6 +18,17 @@ public class PaymentWalletAdapter implements WalletPort {
   }
 
   @Override
+  public boolean holdFunds(UUID customerId, String paymentReference, Money amount) {
+    return walletService.holdFunds(customerId, paymentReference, amount)
+        == WalletService.HoldOutcome.HELD;
+  }
+
+  @Override
+  public boolean captureFunds(String paymentReference, Money amount) {
+    return walletService.captureFunds(paymentReference, amount);
+  }
+
+  @Override
   public boolean releaseFunds(String paymentReference, Money amount) {
     return walletService.releaseFunds(paymentReference, amount);
   }
