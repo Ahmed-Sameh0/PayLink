@@ -23,104 +23,117 @@ import com.paylink.payment.application.ports.WalletPort;
 import com.paylink.reconciliation.application.ports.PaymentLookupPort;
 import com.paylink.reconciliation.application.ports.UnknownPaymentResolverPort;
 import java.time.Clock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class PaymentConfig {
 
-    @Bean
-    InquireBill inquireBill(BillerGatewayPort billerGatewayPort, CalculateFee calculateFee) {
-        return new InquireBill(billerGatewayPort, calculateFee);
-    }
+  @Bean
+  InquireBill inquireBill(BillerGatewayPort billerGatewayPort, CalculateFee calculateFee) {
+    return new InquireBill(billerGatewayPort, calculateFee);
+  }
 
-    @Bean
-    InitiatePayment initiatePayment(PaymentRepository paymentRepository) {
-        return new InitiatePayment(paymentRepository);
-    }
+  @Bean
+  InitiatePayment initiatePayment(PaymentRepository paymentRepository) {
+    return new InitiatePayment(paymentRepository);
+  }
 
-    @Bean
-    RefundFailedPayment refundFailedPayment(
-            PaymentRepository paymentRepository,
-            WalletPort walletPort) {
-        return new RefundFailedPayment(paymentRepository, walletPort);
-    }
+  @Bean
+  RefundFailedPayment refundFailedPayment(
+      PaymentRepository paymentRepository,
+      WalletPort walletPort,
+      ApplicationEventPublisher eventPublisher) {
+    return new RefundFailedPayment(paymentRepository, walletPort, eventPublisher::publishEvent);
+  }
 
-    @Bean
-    PayBill payBill(
-            InitiatePayment initiatePayment,
-            PaymentRepository paymentRepository,
-            WalletPort walletPort,
-            BillerGatewayPort billerGatewayPort,
-            RefundFailedPayment refundFailedPayment,
-            ResolveBillerService resolveBillerService,
-            CalculateFee calculateFee,
-            CheckFraud checkFraud,
-            AccountVerificationPort accountVerification,
-            Clock clock) {
-        return new PayBill(
-                initiatePayment,
-                paymentRepository,
-                walletPort,
-                billerGatewayPort,
-                refundFailedPayment,
-                resolveBillerService,
-                calculateFee,
-                checkFraud,
-                accountVerification,
-                clock);
-    }
+  @Bean
+  PayBill payBill(
+      InitiatePayment initiatePayment,
+      PaymentRepository paymentRepository,
+      WalletPort walletPort,
+      BillerGatewayPort billerGatewayPort,
+      RefundFailedPayment refundFailedPayment,
+      ResolveBillerService resolveBillerService,
+      CalculateFee calculateFee,
+      CheckFraud checkFraud,
+      AccountVerificationPort accountVerification,
+      Clock clock,
+      ApplicationEventPublisher eventPublisher) {
+    return new PayBill(
+        initiatePayment,
+        paymentRepository,
+        walletPort,
+        billerGatewayPort,
+        refundFailedPayment,
+        resolveBillerService,
+        calculateFee,
+        checkFraud,
+        accountVerification,
+        clock,
+        eventPublisher::publishEvent);
+  }
 
-    @Bean
-    RequeryUnknownPayment requeryUnknownPayment(
-            PaymentRepository paymentRepository,
-            BillerGatewayPort billerGatewayPort,
-            WalletPort walletPort,
-            RefundFailedPayment refundFailedPayment) {
-        return new RequeryUnknownPayment(
-                paymentRepository,
-                billerGatewayPort,
-                walletPort,
-                refundFailedPayment);
-    }
+  @Bean
+  RequeryUnknownPayment requeryUnknownPayment(
+      PaymentRepository paymentRepository,
+      BillerGatewayPort billerGatewayPort,
+      WalletPort walletPort,
+      RefundFailedPayment refundFailedPayment,
+      ApplicationEventPublisher eventPublisher) {
+    return new RequeryUnknownPayment(
+        paymentRepository,
+        billerGatewayPort,
+        walletPort,
+        refundFailedPayment,
+        eventPublisher::publishEvent);
+  }
 
-    @Bean
-    ApproveRefund approveRefund(
-            PaymentRepository paymentRepository,
-            RefundRequestRepository refundRequestRepository,
-            WalletPort walletPort) {
-        return new ApproveRefund(paymentRepository, refundRequestRepository, walletPort);
-    }
+  @Bean
+  ApproveRefund approveRefund(
+      PaymentRepository paymentRepository,
+      RefundRequestRepository refundRequestRepository,
+      WalletPort walletPort,
+      ApplicationEventPublisher eventPublisher) {
+    return new ApproveRefund(
+        paymentRepository,
+        refundRequestRepository,
+        walletPort,
+        eventPublisher::publishEvent);
+  }
 
-    @Bean
-    ReceiveTopUpNetCallback receiveTopUpNetCallback(
-            PaymentRepository paymentRepository,
-            TopUpNetCallbackRepository callbackRepository,
-            WalletPort walletPort,
-            RefundFailedPayment refundFailedPayment) {
-        return new ReceiveTopUpNetCallback(
-                paymentRepository,
-                callbackRepository,
-                walletPort,
-                refundFailedPayment);
-    }
+  @Bean
+  ReceiveTopUpNetCallback receiveTopUpNetCallback(
+      PaymentRepository paymentRepository,
+      TopUpNetCallbackRepository callbackRepository,
+      WalletPort walletPort,
+      RefundFailedPayment refundFailedPayment,
+      ApplicationEventPublisher eventPublisher) {
+    return new ReceiveTopUpNetCallback(
+        paymentRepository,
+        callbackRepository,
+        walletPort,
+        refundFailedPayment,
+        eventPublisher::publishEvent);
+  }
 
-    @Bean
-    PaymentLookupPort paymentLookupPort(PaymentRepository paymentRepository) {
-        return new PaymentLookupAdapter(paymentRepository);
-    }
+  @Bean
+  PaymentLookupPort paymentLookupPort(PaymentRepository paymentRepository) {
+    return new PaymentLookupAdapter(paymentRepository);
+  }
 
-    @Bean
-    UnknownPaymentResolverPort unknownPaymentResolverPort(
-            PaymentRepository paymentRepository,
-            WalletPort walletPort,
-            RefundFailedPayment refundFailedPayment) {
-        return new UnknownPaymentResolverAdapter(
-                paymentRepository, walletPort, refundFailedPayment);
-    }
+  @Bean
+  UnknownPaymentResolverPort unknownPaymentResolverPort(
+      PaymentRepository paymentRepository,
+      WalletPort walletPort,
+      RefundFailedPayment refundFailedPayment) {
+    return new UnknownPaymentResolverAdapter(
+        paymentRepository, walletPort, refundFailedPayment);
+  }
 
-    @Bean
-    PaymentActivityPort paymentActivityPort(PaymentRepository paymentRepository) {
-        return new PaymentActivityAdapter(paymentRepository);
-    }
+  @Bean
+  PaymentActivityPort paymentActivityPort(PaymentRepository paymentRepository) {
+    return new PaymentActivityAdapter(paymentRepository);
+  }
 }
