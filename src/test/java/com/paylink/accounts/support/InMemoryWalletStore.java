@@ -85,14 +85,19 @@ public class InMemoryWalletStore
     }
   }
 
+  /** Simulated database round-trip so that unlocked read-then-write races are actually visible. */
+  private static final long READ_LATENCY_MILLIS = 5;
+
   private Wallet load(Row row) {
-    Money available = Money.zero(row.currency());
-    Money heldMoney = Money.zero(row.currency());
     BigDecimal a = sum(row.id(), BalanceBucket.AVAILABLE);
     BigDecimal h = sum(row.id(), BalanceBucket.HELD);
-    available = new Money(a, row.currency());
-    heldMoney = new Money(h, row.currency());
-    return Wallet.reconstitute(row.id(), row.ownerId(), row.currency(), available, heldMoney);
+    try {
+      Thread.sleep(READ_LATENCY_MILLIS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+    return Wallet.reconstitute(row.id(), row.ownerId(), row.currency(),
+        new Money(a, row.currency()), new Money(h, row.currency()));
   }
 
   private BigDecimal sum(UUID walletId, BalanceBucket bucket) {
