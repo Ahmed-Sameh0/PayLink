@@ -81,4 +81,42 @@ public class RefundRequest {
     public Instant getDecisionAt() {
         return this.decisionAt;
     }
+
+
+    private RefundRequest(
+        UUID id,
+        String paymentReference,
+        String customerId,
+        String reason,
+        RefundRequestStatus status,
+        Instant requestedAt,
+        Instant decisionAt) {
+
+    this.id = Objects.requireNonNull(id);
+    this.paymentReference = Objects.requireNonNull(paymentReference);
+    this.customerId = Objects.requireNonNull(customerId);
+    this.reason = Objects.requireNonNull(reason);
+    this.status = Objects.requireNonNull(status);
+    this.requestedAt = Objects.requireNonNull(requestedAt);
+    this.decisionAt = decisionAt;
+}
+
+public static RefundRequest reconstitute(
+        UUID id,
+        String paymentReference,
+        String customerId,
+        String reason,
+        RefundRequestStatus status,
+        Instant requestedAt,
+        Instant decisionAt) {
+
+    return new RefundRequest(
+            id,
+            paymentReference,
+            customerId,
+            reason,
+            status,
+            requestedAt,
+            decisionAt);
+}
 }

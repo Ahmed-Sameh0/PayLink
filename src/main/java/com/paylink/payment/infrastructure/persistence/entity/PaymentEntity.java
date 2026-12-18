@@ -1,11 +1,9 @@
-
 package com.paylink.payment.infrastructure.persistence.entity;
 
 import com.paylink.payment.domain.Payment;
 import com.paylink.payment.domain.PaymentHistory;
 import com.paylink.payment.domain.PaymentStatus;
 import com.paylink.shared.domain.Money;
-
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -31,6 +29,12 @@ public class PaymentEntity {
 
     @Column(name = "idempotency_key", nullable = false, length = 150)
     private String idempotencyKey;
+
+    @Column(name = "customer_id", nullable = false, length = 100)
+    private String customerId;
+
+    @Column(name = "biller_code", nullable = false, length = 50)
+    private String billerCode;
 
     @Column(name = "bill_amount", nullable = false, precision = 19, scale = 4)
     private BigDecimal billAmount;
@@ -67,11 +71,9 @@ public class PaymentEntity {
     )
     private List<PaymentHistoryEntity> histories = new ArrayList<>();
 
-    // Required by JPA
     protected PaymentEntity() {
     }
 
-    // Factory method for creating a new entity from Domain
     public static PaymentEntity fromDomain(Payment payment) {
         PaymentEntity entity = new PaymentEntity();
         entity.updateFromDomain(payment);
@@ -81,6 +83,8 @@ public class PaymentEntity {
     public void updateFromDomain(Payment payment) {
         this.reference = payment.getReference();
         this.idempotencyKey = payment.getIdempotencyKey();
+        this.customerId = payment.getCustomerId();
+        this.billerCode = payment.getBillerCode();
 
         this.billAmount = payment.getBillAmount().getAmount();
         this.billCurrency = payment.getBillAmount().getCurrency();
@@ -96,11 +100,8 @@ public class PaymentEntity {
         this.createdAt = payment.getCreatedAt();
 
         this.histories.clear();
-
         for (PaymentHistory history : payment.getHistories()) {
-            this.histories.add(
-                PaymentHistoryEntity.fromDomain(history, this)
-            );
+            this.histories.add(PaymentHistoryEntity.fromDomain(history, this));
         }
     }
 
@@ -112,6 +113,8 @@ public class PaymentEntity {
         return Payment.reconstitute(
             reference,
             idempotencyKey,
+            customerId,
+            billerCode,
             new Money(billAmount, billCurrency),
             new Money(feeAmount, feeCurrency),
             new Money(totalAmount, totalCurrency),

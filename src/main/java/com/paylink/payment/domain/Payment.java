@@ -17,46 +17,59 @@ public class Payment {
     private PaymentStatus status;
     private int requeryAttemptCount;
     private final Instant createdAt;
+ private final String customerId;
+        private final String billerCode;
+   public Payment(
+        String reference,
+        String idempotencyKey,
+        String customerId,
+        String billerCode,
+        Money billAmount,
+        Money feeAmount,
+        Money totalAmount) {
 
-    public Payment(String reference, String idempotencyKey, Money billAmount, Money feeAmount, Money totalAmount ) 
-    {
-        Objects.requireNonNull(reference, "reference cannot be null");
-        Objects.requireNonNull(idempotencyKey, "idempotencyKey cannot be null");
-        Objects.requireNonNull(billAmount, "billAmount cannot be null");
-        Objects.requireNonNull(feeAmount, "feeAmount cannot be null");
-        Objects.requireNonNull(totalAmount, "totalAmount cannot be null");
-        
+    Objects.requireNonNull(reference, "reference cannot be null");
+    Objects.requireNonNull(idempotencyKey, "idempotencyKey cannot be null");
+    Objects.requireNonNull(customerId, "customerId cannot be null");
+    Objects.requireNonNull(billerCode, "billerCode cannot be null");
+    Objects.requireNonNull(billAmount, "billAmount cannot be null");
+    Objects.requireNonNull(feeAmount, "feeAmount cannot be null");
+    Objects.requireNonNull(totalAmount, "totalAmount cannot be null");
 
-        if (reference.isBlank()) {
-            throw new IllegalArgumentException("reference cannot be blank");
-        }
-        if (idempotencyKey.isBlank()) {
-            throw new IllegalArgumentException("idempotencyKey cannot be blank");
-        }
-
-       
-        if (!billAmount.getCurrency().equals(feeAmount.getCurrency()) || 
-            !billAmount.getCurrency().equals(totalAmount.getCurrency())) {
-            throw new IllegalArgumentException("All money amounts must share the same currency");
-        }
-
-       
-        if (billAmount.getAmount().add(feeAmount.getAmount()).compareTo(totalAmount.getAmount()) != 0) {
-            throw new IllegalArgumentException("totalAmount must equal billAmount + feeAmount");
-        }
-
-        this.reference = reference;
-        this.idempotencyKey = idempotencyKey;
-        this.billAmount = billAmount;
-        this.feeAmount = feeAmount;
-        this.totalAmount = totalAmount;
-        this.status=PaymentStatus.INITIATED;
-        this.requeryAttemptCount=0;
-        this.createdAt=Instant.now();
+    if (reference.isBlank()) {
+        throw new IllegalArgumentException("reference cannot be blank");
+    }
+    if (idempotencyKey.isBlank()) {
+        throw new IllegalArgumentException("idempotencyKey cannot be blank");
+    }
+    if (customerId.isBlank()) {
+        throw new IllegalArgumentException("customerId cannot be blank");
+    }
+    if (billerCode.isBlank()) {
+        throw new IllegalArgumentException("billerCode cannot be blank");
+    }
+    if (!billAmount.getCurrency().equals(feeAmount.getCurrency())
+            || !billAmount.getCurrency().equals(totalAmount.getCurrency())) {
+        throw new IllegalArgumentException("All money amounts must share the same currency");
+    }
+    if (billAmount.getAmount().add(feeAmount.getAmount()).compareTo(totalAmount.getAmount()) != 0) {
+        throw new IllegalArgumentException("totalAmount must equal billAmount + feeAmount");
     }
 
-    private void transitionTo(PaymentStatus to, String reason) {
-    Objects.requireNonNull(reason,"reason can not be null");
+    this.reference = reference;
+    this.idempotencyKey = idempotencyKey;
+    this.customerId = customerId;
+    this.billerCode = billerCode;
+    this.billAmount = billAmount;
+    this.feeAmount = feeAmount;
+    this.totalAmount = totalAmount;
+    this.status = PaymentStatus.INITIATED;
+    this.requeryAttemptCount = 0;
+    this.createdAt = Instant.now();
+}
+
+private void transitionTo(PaymentStatus to, String reason) {
+    Objects.requireNonNull(reason, "reason can not be null");
     PaymentStatus from = this.status;
 
     PaymentHistory history = new PaymentHistory(from, to, reason);
@@ -64,7 +77,6 @@ public class Payment {
 
     this.status = to;
 }
-
     public void markAsFundsHeld(String reason)
     {
 
@@ -121,9 +133,11 @@ public class Payment {
         requeryAttemptCount++;
     }
 
-    private Payment(
+   private Payment(
         String reference,
         String idempotencyKey,
+        String customerId,
+        String billerCode,
         Money billAmount,
         Money feeAmount,
         Money totalAmount,
@@ -134,6 +148,8 @@ public class Payment {
 
     this.reference = Objects.requireNonNull(reference);
     this.idempotencyKey = Objects.requireNonNull(idempotencyKey);
+    this.customerId = Objects.requireNonNull(customerId);
+    this.billerCode = Objects.requireNonNull(billerCode);
     this.billAmount = Objects.requireNonNull(billAmount);
     this.feeAmount = Objects.requireNonNull(feeAmount);
     this.totalAmount = Objects.requireNonNull(totalAmount);
@@ -151,6 +167,8 @@ public class Payment {
 public static Payment reconstitute(
         String reference,
         String idempotencyKey,
+        String customerId,
+        String billerCode,
         Money billAmount,
         Money feeAmount,
         Money totalAmount,
@@ -162,6 +180,8 @@ public static Payment reconstitute(
     return new Payment(
             reference,
             idempotencyKey,
+            customerId,
+            billerCode,
             billAmount,
             feeAmount,
             totalAmount,
@@ -170,9 +190,6 @@ public static Payment reconstitute(
             createdAt,
             histories);
 }
-
-
-
 
 
 
@@ -212,7 +229,13 @@ public static Payment reconstitute(
     }
 
 
+public String getCustomerId() {
+    return this.customerId;
+}
 
+public String getBillerCode() {
+    return this.billerCode;
+}
 
 
 }

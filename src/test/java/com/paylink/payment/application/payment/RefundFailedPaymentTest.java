@@ -1,24 +1,21 @@
-
 package com.paylink.payment.application.payment;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-
-import java.math.BigDecimal;
-import java.util.Optional;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.paylink.payment.application.ports.PaymentRepository;
 import com.paylink.payment.application.ports.WalletPort;
 import com.paylink.payment.domain.Payment;
 import com.paylink.payment.domain.PaymentStatus;
 import com.paylink.shared.domain.Money;
+import java.math.BigDecimal;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class RefundFailedPaymentTest {
@@ -39,6 +36,8 @@ class RefundFailedPaymentTest {
         failedPayment = new Payment(
                 "PAY-001",
                 "IDEMP-001",
+                "CUST-001",
+                "ELECTROCO",
                 new Money(new BigDecimal("100"), "EGP"),
                 new Money(new BigDecimal("5"), "EGP"),
                 new Money(new BigDecimal("105"), "EGP")
@@ -51,7 +50,6 @@ class RefundFailedPaymentTest {
 
     @Test
     void execute_WhenPaymentIsFailedAndWalletReleaseSucceeds_ShouldRefundPayment() {
-
         when(paymentRepository.findByReference("PAY-001"))
                 .thenReturn(Optional.of(failedPayment));
 
@@ -74,7 +72,6 @@ class RefundFailedPaymentTest {
 
     @Test
     void execute_WhenPaymentDoesNotExist_ShouldThrowException() {
-
         when(paymentRepository.findByReference("PAY-001"))
                 .thenReturn(Optional.empty());
 
@@ -89,10 +86,11 @@ class RefundFailedPaymentTest {
 
     @Test
     void execute_WhenPaymentIsNotFailed_ShouldThrowException() {
-
         Payment initiatedPayment = new Payment(
                 "PAY-001",
                 "IDEMP-001",
+                "CUST-001",
+                "ELECTROCO",
                 new Money(new BigDecimal("100"), "EGP"),
                 new Money(new BigDecimal("5"), "EGP"),
                 new Money(new BigDecimal("105"), "EGP")
@@ -112,7 +110,6 @@ class RefundFailedPaymentTest {
 
     @Test
     void execute_WhenWalletReleaseFails_ShouldNotRefundPayment() {
-
         when(paymentRepository.findByReference("PAY-001"))
                 .thenReturn(Optional.of(failedPayment));
 
