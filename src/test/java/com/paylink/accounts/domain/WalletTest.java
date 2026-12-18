@@ -201,4 +201,12 @@ class WalletTest {
     wallet.topUp(egp("5"), "TOPUP-1");
     assertThrows(UnsupportedOperationException.class, () -> wallet.getPendingEntries().clear());
   }
+
+  @Test
+  void pendingEntriesCanBeClearedOnceTheRepositoryHasPersistedThem() {
+    wallet.topUp(egp("5"), "TOPUP-1");
+    wallet.clearPendingEntries();
+    assertTrue(wallet.getPendingEntries().isEmpty());
+    assertEquals(egp("5"), wallet.getAvailable());
+  }
 }
