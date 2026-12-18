@@ -1,13 +1,18 @@
 package com.paylink.integration.infrastructure.config;
 
+import com.paylink.integration.application.BillerAdapter;
 import com.paylink.integration.application.BillerAdapterFactory;
 import com.paylink.integration.application.RoutingBillerGatewayAdapter;
 import com.paylink.integration.infrastructure.aquaco.AquaCoAdapter;
 import com.paylink.integration.infrastructure.electroco.ElectroCoAdapter;
+import com.paylink.integration.infrastructure.electroco.ElectroCoV2Adapter;
+import com.paylink.integration.infrastructure.electroco.ElectroCoV2Signer;
 import com.paylink.integration.infrastructure.http.BillerHttpClient;
 import com.paylink.integration.infrastructure.topupnet.TopUpNetAdapter;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,11 +28,22 @@ public class BillerIntegrationConfig {
     return new BillerHttpClient(Duration.ofMillis(timeoutMs));
   }
 
-  /** Creates the ElectroCo REST/JSON adapter (API v1). */
+  /** Creates the ElectroCo adapter supporting v1 (default) or v2 via configuration. */
   @Bean
-  public ElectroCoAdapter electroCoAdapter(
+  public BillerAdapter electroCoAdapter(
       @Value("${paylink.billers.electroco.url:http://localhost:9001}") String baseUrl,
+      @Value("${paylink.billers.electroco.api-version:v1}") String apiVersion,
+      @Value("${paylink.billers.electroco.signing-secret:dev-electroco-v2-secret}")
+          String signingSecret,
+      @Value("${paylink.billers.timeout-ms:10000}") long timeoutMs,
       BillerHttpClient httpClient) {
+    if ("v2".equalsIgnoreCase(apiVersion)) {
+      return new ElectroCoV2Adapter(
+          baseUrl,
+          new ElectroCoV2Signer(signingSecret),
+          Duration.ofMillis(timeoutMs),
+          Clock.systemUTC());
+    }
     return new ElectroCoAdapter(baseUrl, httpClient);
   }
 
@@ -52,7 +68,7 @@ public class BillerIntegrationConfig {
   /** Registers all configured biller adapters inside the factory. */
   @Bean
   public BillerAdapterFactory billerAdapterFactory(
-      ElectroCoAdapter electroCoAdapter,
+      @Qualifier("electroCoAdapter") BillerAdapter electroCoAdapter,
       AquaCoAdapter aquaCoAdapter,
       TopUpNetAdapter topUpNetAdapter) {
     return new BillerAdapterFactory(List.of(electroCoAdapter, aquaCoAdapter, topUpNetAdapter));
