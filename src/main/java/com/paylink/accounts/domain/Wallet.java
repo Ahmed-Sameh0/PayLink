@@ -157,6 +157,11 @@ public class Wallet {
     return held;
   }
 
+  /** Called by the repository once the pending entries are stored, so they are not stored twice. */
+  public void clearPendingEntries() {
+    pendingEntries.clear();
+  }
+
   /** Entries created since the wallet was loaded; the repository appends exactly these. */
   public List<LedgerEntry> getPendingEntries() {
     return Collections.unmodifiableList(pendingEntries);
