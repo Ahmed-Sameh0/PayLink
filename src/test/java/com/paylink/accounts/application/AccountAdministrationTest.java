@@ -148,4 +148,15 @@ class AccountAdministrationTest {
     assertThrows(AccountNotFoundException.class,
         () -> admin.block(supportUser.getId(), UUID.randomUUID(), "x"));
   }
+
+  @Test
+  void aBlankReasonIsRejectedBeforeAnythingIsChanged() {
+    assertThrows(IllegalArgumentException.class,
+        () -> admin.block(supportUser.getId(), customer.getId(), " "));
+    assertThrows(IllegalArgumentException.class,
+        () -> admin.upgradeToVerified(adminUser.getId(), customer.getId(), ""));
+    assertFalse(queries.isBlocked(customer.getId()));
+    assertEquals(VerificationLevel.BASIC, queries.verificationLevelOf(customer.getId()));
+    assertTrue(audit.records().isEmpty());
+  }
 }
