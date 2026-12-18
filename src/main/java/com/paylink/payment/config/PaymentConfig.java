@@ -1,11 +1,16 @@
 package com.paylink.payment.config;
 
+import com.paylink.catalog.application.ResolveBillerService;
+import com.paylink.fees.application.CalculateFee;
+import com.paylink.fraud.application.CheckFraud;
+import com.paylink.fraud.application.ports.AccountVerificationPort;
 import com.paylink.fraud.application.ports.PaymentActivityPort;
 import com.paylink.payment.application.adapters.PaymentActivityAdapter;
 import com.paylink.payment.application.adapters.PaymentLookupAdapter;
 import com.paylink.payment.application.adapters.UnknownPaymentResolverAdapter;
 import com.paylink.payment.application.payment.ApproveRefund;
 import com.paylink.payment.application.payment.InitiatePayment;
+import com.paylink.payment.application.payment.InquireBill;
 import com.paylink.payment.application.payment.PayBill;
 import com.paylink.payment.application.payment.ReceiveTopUpNetCallback;
 import com.paylink.payment.application.payment.RefundFailedPayment;
@@ -17,11 +22,17 @@ import com.paylink.payment.application.ports.TopUpNetCallbackRepository;
 import com.paylink.payment.application.ports.WalletPort;
 import com.paylink.reconciliation.application.ports.PaymentLookupPort;
 import com.paylink.reconciliation.application.ports.UnknownPaymentResolverPort;
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class PaymentConfig {
+
+    @Bean
+    InquireBill inquireBill(BillerGatewayPort billerGatewayPort, CalculateFee calculateFee) {
+        return new InquireBill(billerGatewayPort, calculateFee);
+    }
 
     @Bean
     InitiatePayment initiatePayment(PaymentRepository paymentRepository) {
@@ -41,13 +52,23 @@ public class PaymentConfig {
             PaymentRepository paymentRepository,
             WalletPort walletPort,
             BillerGatewayPort billerGatewayPort,
-            RefundFailedPayment refundFailedPayment) {
+            RefundFailedPayment refundFailedPayment,
+            ResolveBillerService resolveBillerService,
+            CalculateFee calculateFee,
+            CheckFraud checkFraud,
+            AccountVerificationPort accountVerification,
+            Clock clock) {
         return new PayBill(
                 initiatePayment,
                 paymentRepository,
                 walletPort,
                 billerGatewayPort,
-                refundFailedPayment);
+                refundFailedPayment,
+                resolveBillerService,
+                calculateFee,
+                checkFraud,
+                accountVerification,
+                clock);
     }
 
     @Bean
