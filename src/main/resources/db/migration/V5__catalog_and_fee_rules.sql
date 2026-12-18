@@ -89,9 +89,8 @@ INSERT INTO fee_rules
     (biller_code, type, fixed_amount, commission_rate)
 VALUES ('ELECTROCO', 'FIXED', 2.50, 0.40);
 INSERT INTO fee_rules
-    (biller_code, type, percentage, minimum_fee, commission_rate)
-VALUES ('AQUACO', 'PERCENTAGE', 0.015, 1.00, 0.40);
+    (biller_code, type, fixed_amount, commission_rate)
+VALUES ('AQUACO', 'FIXED', 2.50, 0.40);
 INSERT INTO fee_rules
-    (biller_code, type, threshold, fee_at_or_below_threshold, fee_above_threshold,
-     commission_rate)
-VALUES ('TOPUPNET', 'TIERED', 200.00, 2.00, 4.00, 0.40);
+    (biller_code, type, percentage, minimum_fee, commission_rate)
+VALUES ('TOPUPNET', 'PERCENTAGE', 0.015, 1.00, 0.40);

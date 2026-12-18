@@ -28,7 +28,7 @@ public interface SpringDataPaymentRepository
     );
 
     @Query("""
-            SELECT COALESCE(SUM(p.billAmount), 0)
+            SELECT COALESCE(SUM(p.totalAmount), 0)
             FROM PaymentEntity p
             WHERE p.customerId = :customerId
               AND p.createdAt >= :since

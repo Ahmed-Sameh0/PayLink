@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 @Entity
@@ -27,6 +29,7 @@ public class RequiredInputFieldEntity {
     private String name;
 
     @Column(name = "data_type", nullable = false, length = 20)
+    @Enumerated(EnumType.STRING)
     private FieldType dataType;
 
     @Column(nullable = false)
