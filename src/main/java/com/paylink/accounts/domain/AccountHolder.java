@@ -127,7 +127,7 @@ public class AccountHolder {
     return value.trim();
   }
 
-  private static String normalisePhone(String raw) {
+  public static String normalisePhone(String raw) {
     String cleaned = requireText(raw, "phone").replaceAll("[\\s\\-()]", "");
     if (!PHONE.matcher(cleaned).matches()) {
       throw new IllegalArgumentException("phone number is not valid: " + raw);
