@@ -386,3 +386,90 @@ Markdown
 
 **Verdict (accepted, fixed, rejected) and why:** **Fixed:** The first response did not include the complete application project needed for the configured Docker build. The follow-up request clarified that the required source and build files had to be supplied as well as the Compose configuration. This entry is a reconstruction from the user's recollection, not a verbatim transcript; the exact Claude model and date were not available.
 
+---
+
+## Entry 11 – Notification Core Module (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed (Person D)  
+**Stage:** Implementation (Notification Module)  
+**Tool and model:** Gemini  
+
+**Prompt:** Implement the PayLink Notification core module covering the domain model, message templates, Observer port, and retry dispatcher (initial attempt plus up to 3 retries) using TDD.
+
+**Summary of answer:** Generated 12 main source files under `src/main/java/com/paylink/notification` (domain, `NotificationTemplateEngine`, `PaymentEventObserver`, `NotificationSender`, `NotificationRepository`, and `NotificationDispatcher`) plus 2 JUnit 5 test classes (13 tests total), committed in TDD order (`8a347d6` tests first, then `39b1b72` implementation) on `feature/notification-core`.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Running `mvn test` passed 160/160 tests including all 13 notification tests, and the PR was opened against `main`.
+
+---
+
+## Entry 12 – Biller Integration Module (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed (Person D)  
+**Stage:** Implementation (Biller Integration)  
+**Tool and model:** Gemini  
+
+**Prompt:** Build the `biller-integration` module matching `BillerGatewayPort` and the `mock-billers` contracts: ElectroCo v1 (REST/JSON), AquaCo (XML with XXE protection), TopUpNet (async REST plus callback controller), Factory pattern, and 10s timeouts, aligned with Google Java Style.
+
+**Issue in the first answer:** When `TopUpNetCallbackController.java` was copied into the repo, the generic `ResponseEntity>` return type on line 30 (`handleCallback`) was truncated to `ResponseEntity>`, causing `mvn test checkstyle:check` to fail compilation.
+
+**Improved prompt:** Inspect lines 25-34 of `TopUpNetCallbackController.java`, restore the full generic return type cleanly without copy-paste truncation, and re-run `mvn test checkstyle:check`.
+
+**Summary of answer:** Implemented 15 main files and 6 test classes under `integration` (`ElectroCoAdapter`, `AquaCoAdapter`, `TopUpNetAdapter`, `BillerAdapterFactory`, `RoutingBillerGatewayAdapter`, `BillerHttpClient`, `BillerIntegrationConfig`, and `TopUpNetCallbackController`), then restored line 30 of `TopUpNetCallbackController.java` cleanly.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Restoring the truncated generic type resolved the compilation error, and the `feature/biller-integration` PR was opened against `main`.
+
+---
+
+## Entry 13 – ElectroCo API v2 Change Request (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed (Person D)  
+**Stage:** Change Request (ElectroCo API v2)  
+**Tool and model:** Gemini  
+
+**Prompt:** Implement the ElectroCo API v2 change request (renamed fields, amounts converted between EGP and piasters using `BigDecimal`, and HMAC-SHA256 request signing) isolated from the rest of the codebase.
+
+**Issue in the first answer:** An earlier `feature/electroco-v2` branch was created directly from `origin/main` (`5c9bbf8`) before `feature/biller-integration` was merged, so `BillerAdapter` and `BillerIntegrationConfig` were missing on that branch.
+
+**Improved prompt:** Delete the unused `feature/electroco-v2` branch, confirm `feature/biller-integration` is up to date with `origin/main`, recreate `feature/electroco-v2` on top of `feature/biller-integration`, and open the PR targeting `feature/biller-integration`.
+
+**Summary of answer:** Added `ElectroCoV2Signer`, `ElectroCoV2Adapter`, and `ElectroCoV2AdapterTest` (test commit first for TDD), and updated `BillerIntegrationConfig` with `paylink.billers.electroco.api-version` (defaulting to `v1`) and `@Qualifier("electroCoAdapter")`, keeping the change request isolated to those 4 files.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Stacking the branch on top of `feature/biller-integration` kept the change request isolated to ElectroCo and aligned with `origin/main` (`5c9bbf8`).
+
+---
+
+## Entry 14 – Message Broker Decision for Notifications (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed (Person D)  
+**Stage:** Architecture (Notifications / Events)  
+**Tool and model:** Gemini  
+
+**Prompt:** Determine whether PayLink Phase 2 requires wiring Notifications to a specific external message broker or keeping them decoupled for in-process Spring Events.
+
+**Issue in the first answer:** Earlier planning treated an external broker (RabbitMQ/Kafka/Redpanda) as a likely requirement for Phase 2 Notifications.
+
+**Improved prompt:** Check with teammates whether a specific broker was agreed upon; if not, keep `NotificationDispatcher` decoupled behind `PaymentEventObserver` for Spring Events instead of adding an unagreed broker dependency.
+
+**Summary of answer:** Confirmed with teammates that no specific external broker was required, deferred broker setup, and kept the Observer port decoupled so Spring Events (or a broker later) can attach cleanly during final integration.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Avoided adding unnecessary infrastructure late in Phase 2 while staying aligned with the team's agreement.
+
+---
+
+## Entry 15 – Code Size Review and Style Alignment (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed (Person D)  
+**Stage:** Verification & Review  
+**Tool and model:** Gemini  
+
+**Prompt:** Compare Person D's module size against teammates' modules to check for over-engineering and ensure alignment with `origin/main`.
+
+**Summary of answer:** Compared file counts across modules (`catalog`/`fees`/`fraud`/`reconciliation`: 49 main files; `payment`: 29 main files; `notification` + `integration`: 27 main files), explained that longer files stem from HTTP/XML/XXE/error handling and explicit constructors without Lombok, and kept `ObjectMapper` helpers inside each adapter to preserve ElectroCo v2 isolation.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Confirmed Person D's scope and file layout are proportional to the project, with trade-offs documented for the discussion.
+
