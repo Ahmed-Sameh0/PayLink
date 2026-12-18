@@ -4,6 +4,8 @@ import com.paylink.accounts.application.AccountAdministration;
 import com.paylink.accounts.application.AccountQueries;
 import com.paylink.accounts.application.AuthenticateAccount;
 import com.paylink.accounts.application.GetWalletOverview;
+import com.paylink.accounts.application.PaymentAccountBlockAdapter;
+import com.paylink.accounts.application.PaymentAccountVerificationAdapter;
 import com.paylink.accounts.application.PaymentWalletAdapter;
 import com.paylink.accounts.application.RegisterAccount;
 import com.paylink.accounts.application.TopUpWallet;
@@ -19,6 +21,8 @@ import com.paylink.accounts.application.ports.WalletRepository;
 import com.paylink.accounts.infrastructure.SimulatedCardGateway;
 import com.paylink.accounts.infrastructure.SpringUnitOfWork;
 import com.paylink.accounts.infrastructure.security.Pbkdf2PasswordHasher;
+import com.paylink.fraud.application.ports.AccountBlockPort;
+import com.paylink.fraud.application.ports.AccountVerificationPort;
 import com.paylink.payment.application.ports.WalletPort;
 import com.paylink.shared.audit.AuditLogPort;
 import java.time.Clock;
@@ -113,5 +117,16 @@ public class AccountsConfig {
   @Bean
   WalletPort paymentWalletPort(WalletService walletService) {
     return new PaymentWalletAdapter(walletService);
+  }
+
+  @Bean
+  AccountBlockPort paymentAccountBlockPort(
+      AccountRepository accounts, AuditLogPort audit, Clock clock) {
+    return new PaymentAccountBlockAdapter(accounts, audit, clock);
+  }
+
+  @Bean
+  AccountVerificationPort paymentAccountVerificationPort(AccountRepository accounts) {
+    return new PaymentAccountVerificationAdapter(accounts);
   }
 }
