@@ -26,3 +26,13 @@ management:
 
 paylink:
   currency: EGP
+  security:
+    token-secret: ${PAYLINK_SECURITY_TOKEN_SECRET:}
+    token-lifetime: ${PAYLINK_SECURITY_TOKEN_LIFETIME:PT30M}
+    bootstrap-admin:
+      phone: ${PAYLINK_BOOTSTRAP_ADMIN_PHONE:}
+      name: ${PAYLINK_BOOTSTRAP_ADMIN_NAME:PayLink Administrator}
+      password: ${PAYLINK_BOOTSTRAP_ADMIN_PASSWORD:}
+  billers:
+    topupnet:
+      callback-secret: ${PAYLINK_TOPUPNET_CALLBACK_SECRET:}

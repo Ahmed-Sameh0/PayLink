@@ -6,7 +6,6 @@ import java.util.Map;
 public record PayBillRequest(
         String reference,
         String idempotencyKey,
-        String customerId,
         String billerCode,
         String serviceType,
         String customerReference,

@@ -18,7 +18,8 @@ javac -d out src/mock/*.java && java -cp out mock.MockBillers
 ```
 
 Environment variables (optional): `ELECTROCO_PORT`, `AQUACO_PORT`, `TOPUPNET_PORT`,
-`AQUACO_MIN_DELAY_MS`, `AQUACO_MAX_DELAY_MS`, `TOPUPNET_CALLBACK_DELAY_MS`.
+`AQUACO_MIN_DELAY_MS`, `AQUACO_MAX_DELAY_MS`, `TOPUPNET_CALLBACK_DELAY_MS`,
+`TOPUPNET_CALLBACK_SECRET`.
 
 ## Make a biller fail (failure injection)
 
@@ -49,3 +50,9 @@ curl -X POST localhost:9003/api/topups -d '{"paymentReference":"T1","phoneNumber
 
 A repeated payment reference returns the first result (the billers de-duplicate), so
 retries are safe.
+
+Set the same `PAYLINK_TOPUPNET_CALLBACK_SECRET` for the application and
+`TOPUPNET_CALLBACK_SECRET` for the mock billers. TopUpNet sends its configured secret
+with callbacks, and the application rejects callbacks without the matching
+`X-TopUpNet-Callback-Secret` header. Configure the shared secret out of band; it is
+not sent to the biller in the payment request.
