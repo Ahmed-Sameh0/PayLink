@@ -1,13 +1,11 @@
-
 package com.paylink.payment.application.payment;
-
-import java.util.Objects;
-import java.util.Optional;
 
 import com.paylink.payment.application.exception.IdempotencyConflictException;
 import com.paylink.payment.application.ports.PaymentRepository;
 import com.paylink.payment.domain.Payment;
 import com.paylink.shared.domain.Money;
+import java.util.Objects;
+import java.util.Optional;
 
 public class InitiatePayment {
 
@@ -20,6 +18,8 @@ public class InitiatePayment {
     public Payment execute(
             String reference,
             String idempotencyKey,
+            String customerId,
+            String billerCode,
             Money billAmount,
             Money feeAmount,
             Money totalAmount) {
@@ -33,6 +33,8 @@ public class InitiatePayment {
             if (!isSameRequest(
                     payment,
                     reference,
+                    customerId,
+                    billerCode,
                     billAmount,
                     feeAmount)) {
 
@@ -46,6 +48,8 @@ public class InitiatePayment {
         Payment payment = new Payment(
                 reference,
                 idempotencyKey,
+                customerId,
+                billerCode,
                 billAmount,
                 feeAmount,
                 totalAmount
@@ -59,10 +63,14 @@ public class InitiatePayment {
     private boolean isSameRequest(
             Payment payment,
             String reference,
+            String customerId,
+            String billerCode,
             Money billAmount,
             Money feeAmount) {
 
         return payment.getReference().equals(reference)
+                && payment.getCustomerId().equals(customerId)
+                && payment.getBillerCode().equals(billerCode)
                 && payment.getBillAmount().equals(billAmount)
                 && payment.getFeeAmount().equals(feeAmount);
     }

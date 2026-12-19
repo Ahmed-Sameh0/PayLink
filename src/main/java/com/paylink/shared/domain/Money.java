@@ -55,4 +55,44 @@ public class Money {
     public String getCurrency() {
         return this.currency;
     }
+
+    public static Money zero(String currency) {
+        return new Money(BigDecimal.ZERO, currency);
+    }
+
+    public Money add(Money other) {
+        requireSameCurrency(other);
+        return new Money(this.amount.add(other.amount), currency);
+    }
+
+    /** Subtracting more than this amount throws, because Money is never negative. */
+    public Money subtract(Money other) {
+        requireSameCurrency(other);
+        return new Money(this.amount.subtract(other.amount), currency);
+    }
+
+    public boolean isLessThan(Money other) {
+        requireSameCurrency(other);
+        return amount.compareTo(other.amount) < 0;
+    }
+
+    public boolean isGreaterThan(Money other) {
+        requireSameCurrency(other);
+        return amount.compareTo(other.amount) > 0;
+    }
+
+    public boolean isZero() {
+        return amount.signum() == 0;
+    }
+
+    public boolean isPositive() {
+        return amount.signum() > 0;
+    }
+
+    private void requireSameCurrency(Money other) {
+        Objects.requireNonNull(other, "other money cannot be null");
+        if (!currency.equals(other.currency)) {
+            throw new IllegalArgumentException("Currency mismatch: " + currency + " vs " + other.currency);
+        }
+    }
 }

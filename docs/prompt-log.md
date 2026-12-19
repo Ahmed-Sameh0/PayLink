@@ -4,10 +4,10 @@ This file records the AI prompts used during the PayLink requirements and design
 
 ---
 
-## Entry 1 – Use Case Diagram
+## Use Case Diagram
 
 **Date:** 2026-11-24  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Design (Use Case Diagram)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Making the use case diagram.
@@ -131,10 +131,10 @@ PlantUML code only.
 
 ---
 
-## Entry 2 – User Stories (FR-1 to FR-7)
+## User Stories (FR-1 to FR-7)
 
 **Date:** 2026-11-24  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Requirements (User Stories)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Writing the User Stories.
@@ -203,10 +203,10 @@ Markdown.
 
 ---
 
-## Entry 3 – Performance NFRs
+## Performance NFRs
 
 **Date:** Not specified in the supplied entry  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Requirements (Performance NFRs)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Writing the Performance NFRs.
@@ -252,10 +252,10 @@ Markdown
 
 ---
 
-## Entry 4 – User Stories and NFRs (FR-22 to FR-28)
+## User Stories and NFRs (FR-22 to FR-28)
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Requirements (User Stories & NFRs)  
 **Tool and model:** Gemini
 
@@ -267,10 +267,10 @@ Markdown
 
 ---
 
-## Entry 5 – Failed Payment Refund Sequence Diagram
+## Failed Payment Refund Sequence Diagram
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Design (Sequence Diagram)  
 **Tool and model:** Gemini
 
@@ -282,10 +282,10 @@ Markdown
 
 ---
 
-## Entry 6 – Database ERD
+## Database ERD
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Design (Database ERD)  
 **Tool and model:** Gemini
 
@@ -297,10 +297,10 @@ Markdown
 
 ---
 
-## Entry 7 – GitHub Actions CI Workflow
+## GitHub Actions CI Workflow
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** DevOps (CI/CD)  
 **Tool and model:** Gemini
 
@@ -312,10 +312,10 @@ Markdown
 
 ---
 
-## Entry 8 – Architecture Design
+## Architecture Design
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** Design (Architecture Diagram)  
 **Tool and model:** Claude (initial draft; model/version not specified); ChatGPT – GPT-6 (review and refinement)
 
@@ -338,10 +338,10 @@ Markdown
 
 ---
 
-## Entry 9 – Domain Class Diagram
+## Domain Class Diagram
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** Design (Domain Class Diagram)  
 **Tool and model:** Claude (initial draft; model/version not specified); ChatGPT – GPT-6 (review and refinement)
 
@@ -365,14 +365,14 @@ Markdown
 
 ---
 
-**Record note:** Entries 1–7 and Entry 10 retain the information supplied in the team record. Entries 8 and 9 describe the initial Claude diagrams and the later corrections. Their prompt wording is identified as reconstructed rather than presented as verbatim chat transcripts.
+**Record note:** 1–7 and 10 retain the information supplied in the team record. Entries 8 and 9 describe the initial Claude diagrams and the later corrections. Their prompt wording is identified as reconstructed rather than presented as verbatim chat transcripts.
 
 ---
 
-## Entry 10 – Docker Compose and Spring Boot Build Files
+## Docker Compose and Spring Boot Build Files
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** DevOps (Docker Compose / Application Build)  
 **Tool and model:** Claude (model/version not specified)
 
@@ -447,3 +447,198 @@ The AI inspected the fraud rules and their application-layer integration, then p
 
 Accepted with modifications. The team reviewed the order of fraud checks, rejection reasons, verification-level limits, and the interaction with payment initiation. The final behaviour was checked to ensure that rejected payments do not reserve or deduct wallet funds.
 
+---
+
+## Notification Core Module (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed  
+**Stage:** Implementation (Notification Module)  
+**Tool and model:** Gemini  
+
+**Prompt:** Implement the PayLink Notification core module covering the domain model, message templates, Observer port, and retry dispatcher (initial attempt plus up to 3 retries) using TDD.
+
+**Summary of answer:** Generated 12 main source files under `src/main/java/com/paylink/notification` (domain, `NotificationTemplateEngine`, `PaymentEventObserver`, `NotificationSender`, `NotificationRepository`, and `NotificationDispatcher`) plus 2 JUnit 5 test classes (13 tests total), committed in TDD order (`8a347d6` tests first, then `39b1b72` implementation) on `feature/notification-core`.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Running `mvn test` passed 160/160 tests including all 13 notification tests, and the PR was opened against `main`.
+
+---
+
+## Biller Integration Module (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed  
+**Stage:** Implementation (Biller Integration)  
+**Tool and model:** Gemini  
+
+**Prompt:** Build the `biller-integration` module matching `BillerGatewayPort` and the `mock-billers` contracts: ElectroCo v1 (REST/JSON), AquaCo (XML with XXE protection), TopUpNet (async REST plus callback controller), Factory pattern, and 10s timeouts, aligned with Google Java Style.
+
+**Issue in the first answer:** When `TopUpNetCallbackController.java` was copied into the repo, the generic `ResponseEntity>` return type on line 30 (`handleCallback`) was truncated to `ResponseEntity>`, causing `mvn test checkstyle:check` to fail compilation.
+
+**Improved prompt:** Inspect lines 25-34 of `TopUpNetCallbackController.java`, restore the full generic return type cleanly without copy-paste truncation, and re-run `mvn test checkstyle:check`.
+
+**Summary of answer:** Implemented 15 main files and 6 test classes under `integration` (`ElectroCoAdapter`, `AquaCoAdapter`, `TopUpNetAdapter`, `BillerAdapterFactory`, `RoutingBillerGatewayAdapter`, `BillerHttpClient`, `BillerIntegrationConfig`, and `TopUpNetCallbackController`), then restored line 30 of `TopUpNetCallbackController.java` cleanly.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Restoring the truncated generic type resolved the compilation error, and the `feature/biller-integration` PR was opened against `main`.
+
+---
+
+## ElectroCo API v2 Change Request (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed  
+**Stage:** Change Request (ElectroCo API v2)  
+**Tool and model:** Gemini  
+
+**Prompt:** Implement the ElectroCo API v2 change request (renamed fields, amounts converted between EGP and piasters using `BigDecimal`, and HMAC-SHA256 request signing) isolated from the rest of the codebase.
+
+**Issue in the first answer:** An earlier `feature/electroco-v2` branch was created directly from `origin/main` (`5c9bbf8`) before `feature/biller-integration` was merged, so `BillerAdapter` and `BillerIntegrationConfig` were missing on that branch.
+
+**Improved prompt:** Delete the unused `feature/electroco-v2` branch, confirm `feature/biller-integration` is up to date with `origin/main`, recreate `feature/electroco-v2` on top of `feature/biller-integration`, and open the PR targeting `feature/biller-integration`.
+
+**Summary of answer:** Added `ElectroCoV2Signer`, `ElectroCoV2Adapter`, and `ElectroCoV2AdapterTest` (test commit first for TDD), and updated `BillerIntegrationConfig` with `paylink.billers.electroco.api-version` (defaulting to `v1`) and `@Qualifier("electroCoAdapter")`, keeping the change request isolated to those 4 files.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Stacking the branch on top of `feature/biller-integration` kept the change request isolated to ElectroCo and aligned with `origin/main` (`5c9bbf8`).
+
+---
+
+## Message Broker Decision for Notifications (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed  
+**Stage:** Architecture (Notifications / Events)  
+**Tool and model:** Gemini  
+
+**Prompt:** Determine whether PayLink Phase 2 requires wiring Notifications to a specific external message broker or keeping them decoupled for in-process Spring Events.
+
+**Issue in the first answer:** Earlier planning treated an external broker (RabbitMQ/Kafka/Redpanda) as a likely requirement for Phase 2 Notifications.
+
+**Improved prompt:** Check with teammates whether a specific broker was agreed upon; if not, keep `NotificationDispatcher` decoupled behind `PaymentEventObserver` for Spring Events instead of adding an unagreed broker dependency.
+
+**Summary of answer:** Confirmed with teammates that no specific external broker was required, deferred broker setup, and kept the Observer port decoupled so Spring Events (or a broker later) can attach cleanly during final integration.
+
+**Verdict (accepted, fixed, rejected) and why:** **Fixed:** Avoided adding unnecessary infrastructure late in Phase 2 while staying aligned with the team's agreement.
+
+---
+
+## Code Size Review and Style Alignment (Phase 2)
+
+**Date:** 2026-12-18  
+**Author:** Abdelkareem Ahmed  
+**Stage:** Verification & Review  
+**Tool and model:** Gemini  
+
+**Prompt:** Compare Abdelkareem Ahmed's module size against teammates' modules to check for over-engineering and ensure alignment with `origin/main`.
+
+**Summary of answer:** Compared file counts across modules (`catalog`/`fees`/`fraud`/`reconciliation`: 49 main files; `payment`: 29 main files; `notification` + `integration`: 27 main files), explained that longer files stem from HTTP/XML/XXE/error handling and explicit constructors without Lombok, and kept `ObjectMapper` helpers inside each adapter to preserve ElectroCo v2 isolation.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Confirmed Abdelkareem Ahmed's scope and file layout are proportional to the project, with trade-offs documented for the discussion.
+
+---
+
+## Accounts and Wallets Implementation (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Implementation (Accounts and Wallets)  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+Act as a senior Spring Boot developer. Implement the Accounts and Wallets modules in the PayLink application using TDD: write the tests first, then the code. Follow the existing project structure and coding style, and do not change unrelated functionality.
+```
+
+---
+
+## Application Integration Check (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Integration & Verification  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+Review the PayLink application and make sure all existing components use the Accounts and Wallets modules correctly and are properly wired to them. Fix any missing or incorrect integrations, then run the relevant tests to verify that everything works without breaking existing functionality.
+```
+
+**Issue in the first answer:** The prompt was too general, so the AI did not clearly check and fix every integration between the existing application components and the Accounts and Wallets modules.
+
+**Verdict (accepted, fixed, rejected) and why:** **Rejected:** The answer did not provide a sufficiently complete integration check or clearly verify that the other components used the Accounts and Wallets modules correctly.
+
+---
+
+## Application Integration Fix (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Integration & Verification  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+<role>
+You are a senior Spring Boot developer.
+</role>
+
+<context>
+PayLink has Accounts and Wallets modules that must be used correctly by the rest of the application.
+</context>
+
+<task>
+Check the application and connect all components to the Accounts and Wallets modules using their public interfaces.
+</task>
+
+<constraints>
+- Fix missing or incorrect integrations.
+- Do not duplicate account or wallet logic.
+- Do not change unrelated functionality.
+- Add or update tests, run the Maven test suite, and fix any failures.
+</constraints>
+
+<output_format>
+Summarize the changes and test results.
+</output_format>
+```
+
+**Summary of answer:** The AI followed the clearer instructions and focused on connecting the existing application components to the Accounts and Wallets modules, including the integration checks requested in the prompt.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** The revised prompt gave the AI specific integration tasks and clear verification expectations, and the AI followed those instructions.
+
+---
+
+## OpenAPI Documentation (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Documentation (OpenAPI)  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+<role>
+You are a senior Spring Boot developer.
+</role>
+
+<context>
+PayLink is an existing Spring Boot application.
+</context>
+
+<task>
+Create OpenAPI documentation for the application's existing REST APIs.
+</task>
+
+<constraints>
+- Document all endpoints, request and response fields, and error responses.
+- Base the documentation on the actual code; do not invent endpoints.
+- Follow the existing project structure and do not change API behavior.
+</constraints>
+
+<output_format>
+Explain how to access the API documentation.
+</output_format>
+```

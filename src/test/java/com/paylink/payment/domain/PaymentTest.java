@@ -1,4 +1,3 @@
-
 package com.paylink.payment.domain;
 
 import com.paylink.shared.domain.Money;
@@ -11,6 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PaymentTest {
 
+    private static final String CUSTOMER_ID = "CUST-001";
+    private static final String BILLER_CODE = "ELECTROCO";
+
     private Money money(String amount) {
         return new Money(new BigDecimal(amount), "EGP");
     }
@@ -19,13 +21,13 @@ class PaymentTest {
         return new Payment(
                 "PAY-001",
                 "IDEMP-001",
+                CUSTOMER_ID,
+                BILLER_CODE,
                 money("100"),
                 money("10"),
                 money("110")
         );
     }
-
-    // Constructor tests
 
     @Test
     void shouldCreatePaymentWithValidValues() {
@@ -33,6 +35,8 @@ class PaymentTest {
 
         assertEquals("PAY-001", payment.getReference());
         assertEquals("IDEMP-001", payment.getIdempotencyKey());
+        assertEquals(CUSTOMER_ID, payment.getCustomerId());
+        assertEquals(BILLER_CODE, payment.getBillerCode());
         assertEquals(money("100").getAmount(), payment.getBillAmount().getAmount());
         assertEquals(money("10").getAmount(), payment.getFeeAmount().getAmount());
         assertEquals(money("110").getAmount(), payment.getTotalAmount().getAmount());
@@ -45,7 +49,7 @@ class PaymentTest {
     @Test
     void shouldThrowExceptionWhenReferenceIsNull() {
         assertThrows(NullPointerException.class, () ->
-                new Payment(null, "IDEMP-001",
+                new Payment(null, "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         money("100"), money("10"), money("110"))
         );
     }
@@ -53,7 +57,23 @@ class PaymentTest {
     @Test
     void shouldThrowExceptionWhenIdempotencyKeyIsNull() {
         assertThrows(NullPointerException.class, () ->
-                new Payment("PAY-001", null,
+                new Payment("PAY-001", null, CUSTOMER_ID, BILLER_CODE,
+                        money("100"), money("10"), money("110"))
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenCustomerIdIsNull() {
+        assertThrows(NullPointerException.class, () ->
+                new Payment("PAY-001", "IDEMP-001", null, BILLER_CODE,
+                        money("100"), money("10"), money("110"))
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenBillerCodeIsNull() {
+        assertThrows(NullPointerException.class, () ->
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, null,
                         money("100"), money("10"), money("110"))
         );
     }
@@ -61,7 +81,7 @@ class PaymentTest {
     @Test
     void shouldThrowExceptionWhenBillAmountIsNull() {
         assertThrows(NullPointerException.class, () ->
-                new Payment("PAY-001", "IDEMP-001",
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         null, money("10"), money("110"))
         );
     }
@@ -69,7 +89,7 @@ class PaymentTest {
     @Test
     void shouldThrowExceptionWhenFeeAmountIsNull() {
         assertThrows(NullPointerException.class, () ->
-                new Payment("PAY-001", "IDEMP-001",
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         money("100"), null, money("110"))
         );
     }
@@ -77,7 +97,7 @@ class PaymentTest {
     @Test
     void shouldThrowExceptionWhenTotalAmountIsNull() {
         assertThrows(NullPointerException.class, () ->
-                new Payment("PAY-001", "IDEMP-001",
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         money("100"), money("10"), null)
         );
     }
@@ -85,7 +105,7 @@ class PaymentTest {
     @Test
     void shouldRejectBlankReference() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Payment(" ", "IDEMP-001",
+                new Payment(" ", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         money("100"), money("10"), money("110"))
         );
     }
@@ -93,7 +113,23 @@ class PaymentTest {
     @Test
     void shouldRejectBlankIdempotencyKey() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Payment("PAY-001", " ",
+                new Payment("PAY-001", " ", CUSTOMER_ID, BILLER_CODE,
+                        money("100"), money("10"), money("110"))
+        );
+    }
+
+    @Test
+    void shouldRejectBlankCustomerId() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Payment("PAY-001", "IDEMP-001", " ", BILLER_CODE,
+                        money("100"), money("10"), money("110"))
+        );
+    }
+
+    @Test
+    void shouldRejectBlankBillerCode() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, " ",
                         money("100"), money("10"), money("110"))
         );
     }
@@ -103,7 +139,7 @@ class PaymentTest {
         Money usd = new Money(new BigDecimal("100"), "USD");
 
         assertThrows(IllegalArgumentException.class, () ->
-                new Payment("PAY-001", "IDEMP-001",
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         usd, money("10"), money("110"))
         );
     }
@@ -111,60 +147,45 @@ class PaymentTest {
     @Test
     void shouldRejectIncorrectTotalAmount() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Payment("PAY-001", "IDEMP-001",
+                new Payment("PAY-001", "IDEMP-001", CUSTOMER_ID, BILLER_CODE,
                         money("100"), money("10"), money("120"))
         );
     }
 
-    // State transition tests
-
     @Test
     void shouldTransitionFromInitiatedToFundsHeld() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
 
         assertEquals(PaymentStatus.FUNDS_HELD, payment.getStatus());
         assertEquals(1, payment.getHistories().size());
-        assertEquals(PaymentStatus.INITIATED,
-                payment.getHistories().get(0).getFromStatus());
-        assertEquals(PaymentStatus.FUNDS_HELD,
-                payment.getHistories().get(0).getToStatus());
+        assertEquals(PaymentStatus.INITIATED, payment.getHistories().get(0).getFromStatus());
+        assertEquals(PaymentStatus.FUNDS_HELD, payment.getHistories().get(0).getToStatus());
     }
 
     @Test
     void shouldTransitionFromInitiatedToRejected() {
         Payment payment = createPayment();
-
         payment.markAsRejected("Payment rejected");
-
         assertEquals(PaymentStatus.REJECTED, payment.getStatus());
     }
 
     @Test
     void shouldRejectInvalidTransitionFromInitiatedToCompleted() {
         Payment payment = createPayment();
-
-        assertThrows(IllegalStateException.class, () ->
-                payment.markAsCompleted("Completed")
-        );
+        assertThrows(IllegalStateException.class, () -> payment.markAsCompleted("Completed"));
     }
 
     @Test
     void shouldRejectInvalidTransitionFromInitiatedToFundsHeldAgain() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
-
-        assertThrows(IllegalStateException.class, () ->
-                payment.markAsFundsHeld("Reserve again")
-        );
+        assertThrows(IllegalStateException.class, () -> payment.markAsFundsHeld("Reserve again"));
     }
 
     @Test
     void shouldCompletePaymentAfterSendingToBiller() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsCompleted("Biller confirmed");
@@ -176,7 +197,6 @@ class PaymentTest {
     @Test
     void shouldMarkPaymentAsUnknownAfterSendingToBiller() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsUnknown("Biller timeout");
@@ -187,7 +207,6 @@ class PaymentTest {
     @Test
     void shouldCompletePaymentFromUnknown() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsUnknown("Biller timeout");
@@ -199,7 +218,6 @@ class PaymentTest {
     @Test
     void shouldFailPaymentFromUnknown() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsUnknown("Biller timeout");
@@ -211,7 +229,6 @@ class PaymentTest {
     @Test
     void shouldRefundPaymentAfterFailure() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsFailed("Biller rejected payment");
@@ -223,7 +240,6 @@ class PaymentTest {
     @Test
     void shouldNotAllowTransitionFromCompleted() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
         payment.markAsSentToBiller("Sent to biller");
         payment.markAsCompleted("Biller confirmed");
@@ -233,12 +249,9 @@ class PaymentTest {
         );
     }
 
-    // History and requery tests
-
     @Test
     void shouldReturnUnmodifiableHistoryList() {
         Payment payment = createPayment();
-
         payment.markAsFundsHeld("Funds reserved");
 
         List<PaymentHistory> histories = payment.getHistories();
@@ -255,7 +268,6 @@ class PaymentTest {
     @Test
     void shouldIncrementRequeryAttemptCount() {
         Payment payment = createPayment();
-
         payment.recordRequeryAttempt();
         payment.recordRequeryAttempt();
 

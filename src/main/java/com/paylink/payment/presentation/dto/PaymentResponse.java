@@ -2,8 +2,10 @@ package com.paylink.payment.presentation.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import com.paylink.payment.domain.Payment;
+import com.paylink.payment.domain.PaymentHistory;
 
 public record PaymentResponse(
         String reference,
@@ -13,7 +15,8 @@ public record PaymentResponse(
         BigDecimal totalAmount,
         String currency,
         int requeryAttemptCount,
-        Instant createdAt
+        Instant createdAt,
+        List<PaymentHistoryResponse> history
 ) {
     public static PaymentResponse from(Payment payment) {
         return new PaymentResponse(
@@ -24,7 +27,20 @@ public record PaymentResponse(
                 payment.getTotalAmount().getAmount(),
                 payment.getTotalAmount().getCurrency(),
                 payment.getRequeryAttemptCount(),
-                payment.getCreatedAt()
+                payment.getCreatedAt(),
+                payment.getHistories().stream().map(PaymentHistoryResponse::from).toList()
         );
+    }
+
+    public record PaymentHistoryResponse(
+            String fromStatus, String toStatus, String reason, Instant occurredAt) {
+
+        static PaymentHistoryResponse from(PaymentHistory history) {
+            return new PaymentHistoryResponse(
+                    history.getFromStatus().name(),
+                    history.getToStatus().name(),
+                    history.getReason(),
+                    history.getOccurredAt());
+        }
     }
 }
