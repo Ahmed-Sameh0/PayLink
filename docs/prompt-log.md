@@ -386,3 +386,64 @@ Markdown
 
 **Verdict (accepted, fixed, rejected) and why:** **Fixed:** The first response did not include the complete application project needed for the configured Docker build. The follow-up request clarified that the required source and build files had to be supplied as well as the Compose configuration. This entry is a reconstruction from the user's recollection, not a verbatim transcript; the exact Claude model and date were not available.
 
+## Entry 11 — Biller Catalog Module Implementation
+
+**Contributor:** Ahmed Osama 
+**Phase:** Phase 2  
+**Module:** Biller Catalog  
+**Task:** Implementing and improving biller and service management.
+
+**Prompt:**
+
+"Inspect the existing PayLink Spring Boot codebase and implement the Biller Catalog functionality consistently with the current layered/hexagonal modular monolith architecture. The module should support retrieving available billers and their services, checking whether a biller or service is active, validating transaction amount limits, and validating required customer input fields before payment initiation. Keep business validation inside the appropriate domain/application layers, expose functionality through REST controllers, and avoid direct dependencies on other modules' repositories or JPA entities. Reuse the existing DTOs, entities, and persistence conventions where possible. Add unit tests for inactive billers, inactive services, invalid amounts, missing required fields, and successful biller lookup. Do not introduce duplicate models or unrelated architectural changes."
+
+**AI Output:**
+
+The AI inspected the existing module structure and proposed/implemented catalog use cases, service validation, REST API integration, and unit tests following the existing project conventions.
+
+**Evaluation / Verdict:**
+
+Accepted with modifications. The implementation was reviewed against the existing payment and catalog contracts. Additional checks were required to ensure that validation results were compatible with the payment initiation flow and that inactive services could not be used.
+
+---
+
+## Entry 12 — Fee Calculation and Commission Rules
+
+**Contributor:** Ahmed Osama  
+**Phase:** Phase 2  
+**Module:** Fees & Commissions  
+**Task:** Implementing fee calculation rules and agent commission handling.
+
+**Prompt:**
+
+"Review the existing PayLink fee calculation module and improve it to support fixed fees, percentage-based fees with minimum amounts, and tiered fees. Apply the configured fee rule based on the biller/service type and calculate the final fee using BigDecimal or the existing Money value object. Include promotion handling so that eligible promotions can reduce or waive the service fee, and calculate the agent commission according to the configured commission percentage. Do not use floating-point arithmetic. Preserve currency consistency and define rounding behaviour explicitly. Integrate the calculation through the existing application layer instead of adding fee formulas directly to payment controllers. Add tests for fixed fees, percentage minimums, tier boundaries, promotions, zero-fee cases, and commission calculations."
+
+**AI Output:**
+
+The AI reviewed the fee module and generated/improved fee calculation strategies, fee selection logic, promotion handling, commission calculations, and corresponding unit tests.
+
+**Evaluation / Verdict:**
+
+Accepted with modifications. The team reviewed decimal precision, minimum fee behaviour, tier boundaries, promotion precedence, and commission calculations. Test cases were added or adjusted to cover important financial edge cases.
+
+---
+
+## Entry 13 — Fraud Checks and Payment Safety
+
+**Contributor:** Ahmed Osama
+**Phase:** Phase 2  
+**Module:** Fraud Checks  
+**Task:** Implementing fraud validation rules and integrating them with payment processing.
+
+**Prompt:**
+
+"Inspect the existing PayLink fraud module and implement the required fraud checks using the current Chain of Responsibility design. The checks should cover blocked accounts, maximum transaction amount, daily transaction limits based on account verification level, and excessive payment velocity. Each rule should return a clear rejection reason and should be independently testable. Ensure that fraud validation occurs before wallet funds are held or a biller request is submitted. Use the existing payment activity and account verification ports instead of accessing another module's repositories directly. Add unit tests for each individual rule, rule ordering, multiple simultaneous violations, and successful validation when no rule rejects the payment. Preserve the existing module boundaries and avoid changing unrelated payment behaviour."
+
+**AI Output:**
+
+The AI inspected the fraud rules and their application-layer integration, then proposed/implemented rule validation and tests for blocked accounts, transaction limits, daily limits, and velocity checks.
+
+**Evaluation / Verdict:**
+
+Accepted with modifications. The team reviewed the order of fraud checks, rejection reasons, verification-level limits, and the interaction with payment initiation. The final behaviour was checked to ensure that rejected payments do not reserve or deduct wallet funds.
+
