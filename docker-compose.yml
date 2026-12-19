@@ -48,6 +48,8 @@ services:
     ports:
       - "8080:8080"
     environment:
+      PAYLINK_SECURITY_TOKEN_SECRET: ${PAYLINK_SECURITY_TOKEN_SECRET}
+      PAYLINK_TOPUPNET_CALLBACK_SECRET: ${PAYLINK_TOPUPNET_CALLBACK_SECRET}
       SPRING_DATASOURCE_URL: jdbc:sqlserver://db:1433;databaseName=paylink;encrypt=true;trustServerCertificate=true
       SPRING_DATASOURCE_USERNAME: sa
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-YourStrong!Passw0rd}
@@ -66,6 +68,8 @@ services:
   mock-billers:
     build: ./mock-billers
     profiles: ["billers"]
+    environment:
+      TOPUPNET_CALLBACK_SECRET: ${PAYLINK_TOPUPNET_CALLBACK_SECRET}
     ports:
       - "9001:9001"
       - "9002:9002"
