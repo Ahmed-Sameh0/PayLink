@@ -4,10 +4,10 @@ This file records the AI prompts used during the PayLink requirements and design
 
 ---
 
-## Entry 1 – Use Case Diagram
+## Use Case Diagram
 
 **Date:** 2026-11-24  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Design (Use Case Diagram)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Making the use case diagram.
@@ -131,10 +131,10 @@ PlantUML code only.
 
 ---
 
-## Entry 2 – User Stories (FR-1 to FR-7)
+## User Stories (FR-1 to FR-7)
 
 **Date:** 2026-11-24  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Requirements (User Stories)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Writing the User Stories.
@@ -203,10 +203,10 @@ Markdown.
 
 ---
 
-## Entry 3 – Performance NFRs
+## Performance NFRs
 
 **Date:** Not specified in the supplied entry  
-**Author:** Ahmed Sameh (Person A)  
+**Author:** Ahmed Sameh  
 **Stage:** Requirements (Performance NFRs)  
 **Tool and model:** Claude Sonnet 5.5  
 **Purpose:** Writing the Performance NFRs.
@@ -252,10 +252,10 @@ Markdown
 
 ---
 
-## Entry 4 – User Stories and NFRs (FR-22 to FR-28)
+## User Stories and NFRs (FR-22 to FR-28)
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Requirements (User Stories & NFRs)  
 **Tool and model:** Gemini
 
@@ -267,10 +267,10 @@ Markdown
 
 ---
 
-## Entry 5 – Failed Payment Refund Sequence Diagram
+## Failed Payment Refund Sequence Diagram
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Design (Sequence Diagram)  
 **Tool and model:** Gemini
 
@@ -282,10 +282,10 @@ Markdown
 
 ---
 
-## Entry 6 – Database ERD
+## Database ERD
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Design (Database ERD)  
 **Tool and model:** Gemini
 
@@ -297,10 +297,10 @@ Markdown
 
 ---
 
-## Entry 7 – GitHub Actions CI Workflow
+## GitHub Actions CI Workflow
 
 **Date:** 2026-11-25  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** DevOps (CI/CD)  
 **Tool and model:** Gemini
 
@@ -312,10 +312,10 @@ Markdown
 
 ---
 
-## Entry 8 – Architecture Design
+## Architecture Design
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** Design (Architecture Diagram)  
 **Tool and model:** Claude (initial draft; model/version not specified); ChatGPT – GPT-6 (review and refinement)
 
@@ -338,10 +338,10 @@ Markdown
 
 ---
 
-## Entry 9 – Domain Class Diagram
+## Domain Class Diagram
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** Design (Domain Class Diagram)  
 **Tool and model:** Claude (initial draft; model/version not specified); ChatGPT – GPT-6 (review and refinement)
 
@@ -365,14 +365,14 @@ Markdown
 
 ---
 
-**Record note:** Entries 1–7 and Entry 10 retain the information supplied in the team record. Entries 8 and 9 describe the initial Claude diagrams and the later corrections. Their prompt wording is identified as reconstructed rather than presented as verbatim chat transcripts.
+**Record note:** 1–7 and 10 retain the information supplied in the team record. Entries 8 and 9 describe the initial Claude diagrams and the later corrections. Their prompt wording is identified as reconstructed rather than presented as verbatim chat transcripts.
 
 ---
 
-## Entry 10 – Docker Compose and Spring Boot Build Files
+## Docker Compose and Spring Boot Build Files
 
 **Date:** 2026-11-24
-**Author:** Ahmed Osama (Person C)  
+**Author:** Ahmed Osama  
 **Stage:** DevOps (Docker Compose / Application Build)  
 **Tool and model:** Claude (model/version not specified)
 
@@ -388,10 +388,10 @@ Markdown
 
 ---
 
-## Entry 11 – Notification Core Module (Phase 2)
+## Notification Core Module (Phase 2)
 
 **Date:** 2026-12-18  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Implementation (Notification Module)  
 **Tool and model:** Gemini  
 
@@ -403,10 +403,10 @@ Markdown
 
 ---
 
-## Entry 12 – Biller Integration Module (Phase 2)
+## Biller Integration Module (Phase 2)
 
 **Date:** 2026-12-18  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Implementation (Biller Integration)  
 **Tool and model:** Gemini  
 
@@ -422,10 +422,10 @@ Markdown
 
 ---
 
-## Entry 13 – ElectroCo API v2 Change Request (Phase 2)
+## ElectroCo API v2 Change Request (Phase 2)
 
 **Date:** 2026-12-18  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Change Request (ElectroCo API v2)  
 **Tool and model:** Gemini  
 
@@ -441,10 +441,10 @@ Markdown
 
 ---
 
-## Entry 14 – Message Broker Decision for Notifications (Phase 2)
+## Message Broker Decision for Notifications (Phase 2)
 
 **Date:** 2026-12-18  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Architecture (Notifications / Events)  
 **Tool and model:** Gemini  
 
@@ -460,16 +460,124 @@ Markdown
 
 ---
 
-## Entry 15 – Code Size Review and Style Alignment (Phase 2)
+## Code Size Review and Style Alignment (Phase 2)
 
 **Date:** 2026-12-18  
-**Author:** Abdelkareem Ahmed (Person D)  
+**Author:** Abdelkareem Ahmed  
 **Stage:** Verification & Review  
 **Tool and model:** Gemini  
 
-**Prompt:** Compare Person D's module size against teammates' modules to check for over-engineering and ensure alignment with `origin/main`.
+**Prompt:** Compare Abdelkareem Ahmed's module size against teammates' modules to check for over-engineering and ensure alignment with `origin/main`.
 
 **Summary of answer:** Compared file counts across modules (`catalog`/`fees`/`fraud`/`reconciliation`: 49 main files; `payment`: 29 main files; `notification` + `integration`: 27 main files), explained that longer files stem from HTTP/XML/XXE/error handling and explicit constructors without Lombok, and kept `ObjectMapper` helpers inside each adapter to preserve ElectroCo v2 isolation.
 
-**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Confirmed Person D's scope and file layout are proportional to the project, with trade-offs documented for the discussion.
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** Confirmed Abdelkareem Ahmed's scope and file layout are proportional to the project, with trade-offs documented for the discussion.
 
+---
+
+## Accounts and Wallets Implementation (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Implementation (Accounts and Wallets)  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+Act as a senior Spring Boot developer. Implement the Accounts and Wallets modules in the PayLink application using TDD: write the tests first, then the code. Follow the existing project structure and coding style, and do not change unrelated functionality.
+```
+
+---
+
+## Application Integration Check (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Integration & Verification  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+Review the PayLink application and make sure all existing components use the Accounts and Wallets modules correctly and are properly wired to them. Fix any missing or incorrect integrations, then run the relevant tests to verify that everything works without breaking existing functionality.
+```
+
+**Issue in the first answer:** The prompt was too general, so the AI did not clearly check and fix every integration between the existing application components and the Accounts and Wallets modules.
+
+**Verdict (accepted, fixed, rejected) and why:** **Rejected:** The answer did not provide a sufficiently complete integration check or clearly verify that the other components used the Accounts and Wallets modules correctly.
+
+---
+
+## Application Integration Fix (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Integration & Verification  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+<role>
+You are a senior Spring Boot developer.
+</role>
+
+<context>
+PayLink has Accounts and Wallets modules that must be used correctly by the rest of the application.
+</context>
+
+<task>
+Check the application and connect all components to the Accounts and Wallets modules using their public interfaces.
+</task>
+
+<constraints>
+- Fix missing or incorrect integrations.
+- Do not duplicate account or wallet logic.
+- Do not change unrelated functionality.
+- Add or update tests, run the Maven test suite, and fix any failures.
+</constraints>
+
+<output_format>
+Summarize the changes and test results.
+</output_format>
+```
+
+**Summary of answer:** The AI followed the clearer instructions and focused on connecting the existing application components to the Accounts and Wallets modules, including the integration checks requested in the prompt.
+
+**Verdict (accepted, fixed, rejected) and why:** **Accepted:** The revised prompt gave the AI specific integration tasks and clear verification expectations, and the AI followed those instructions.
+
+---
+
+## OpenAPI Documentation (Phase 2)
+
+**Date:** Not specified  
+**Author:** Ahmed Sameh  
+**Stage:** Documentation (OpenAPI)  
+**Tool and model:** Claude Sonnet 5.5
+
+**Prompt:**
+
+```text
+<role>
+You are a senior Spring Boot developer.
+</role>
+
+<context>
+PayLink is an existing Spring Boot application.
+</context>
+
+<task>
+Create OpenAPI documentation for the application's existing REST APIs.
+</task>
+
+<constraints>
+- Document all endpoints, request and response fields, and error responses.
+- Base the documentation on the actual code; do not invent endpoints.
+- Follow the existing project structure and do not change API behavior.
+</constraints>
+
+<output_format>
+Explain how to access the API documentation.
+</output_format>
+```
